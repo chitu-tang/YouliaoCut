@@ -81,6 +81,8 @@ def unpack(raw, *, legacy=False, memory=None):
     d=json.loads(raw)
     if not isinstance(d,dict):raise ValueError('应提供 JSON 对象')
     if d.get('blocked'):raise RuntimeError('编导需要更多资料。'+str(d['blocked'])[:300])
+    if d.get('auto_review','auto') not in ('auto','report','off'):
+        raise ValueError('auto_review 只能填 auto、report、off')
     if DENIED.intersection(d):raise ValueError('AI 选题模式不加载外部素材，请使用已有素材的剪辑入口')
     if 'library' in d:
         if memory is None:

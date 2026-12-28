@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>友聊剪辑 · 审片台</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:28px 4% 60px;max-width:1480px;background:#f7f6ef;color:#142f36;font:17px/1.55 system-ui,sans-serif}
+header,footer,nav,.row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+header{justify-content:space-between;font-weight:650;padding-bottom:12px;border-bottom:1px solid #adc7bf}em{color:#006858;font-style:normal;font-weight:700}
+h1{font-size:clamp(24px,3vw,42px);line-height:1.25;margin:24px 0 10px}h2{margin:20px 0 10px;font-size:22px}
+p{margin:6px 0 18px}small{color:#546e71;font-size:15px}main{padding:16px 20px;border-radius:16px;color:#f7f6ef;background:#102832}
+section{display:grid;grid-template-columns:1fr 1fr;gap:16px}video{width:100%;display:block;margin-top:9px;aspect-ratio:16/9;background:#09151d}
+figure{margin:0}figcaption{color:#ffcc72;font-weight:600}figure+figure figcaption{color:#93e8d0}
+button,select{border:1px solid #abbfbb;background:#fffdf6;padding:7px 15px;color:#112d35;font:inherit;border-radius:24px;cursor:pointer}
+button:hover,button:focus-visible{border-color:#007866;outline:2px solid #13927c}nav{margin:15px 0 3px}#pos{margin-left:auto;font-variant-numeric:tabular-nums}
+input{width:100%;accent-color:#8bdcca;margin:16px 0 0;cursor:pointer}#rows{display:grid;gap:10px}
+#rows button{text-align:left;border-radius:12px;padding:13px 20px;line-height:1.6;overflow-wrap:anywhere}
+#rows b{display:block;color:#83522f;font-size:15px}#rows button.fixed b{color:#007061}
+#rows button[aria-pressed=true]{border:2px solid #006e61;background:#edf9ef;padding:12px 19px}
+#rows small{display:block;margin-top:2px}footer{margin-top:20px}#err{color:#ffc67f}
+@media(max-width:760px){section{grid-template-columns:1fr}nav{gap:8px}body{padding:16px;font-size:15px}main{padding:12px}#pos{margin-left:0}}
+</style>
+<header><span>YouliaoCut　 /　审片台</span><em>本地对照</em></header>
+<h1 id="title"></h1><p id="summary"></p>
+<main><section>
+<figure><figcaption>初版</figcaption><video preload="auto" playsinline src="review/initial.mp4" muted></video></figure>
+<figure><figcaption>交付版</figcaption><video preload="auto" playsinline src="build/film.mp4"></video></figure>
+</section>
+<input type="range" id="bar" step="1" min="0" max="0" value="0" aria-label="逐帧定位">
+<nav><button id="play">同步播放</button><button id="back">前一帧</button><button id="next">后一帧</button>
+<select id="audio" aria-label="声音"><option value="1">听交付版</option><option value="0">听初版</option><option value="2">静音</option></select>
+<select id="speed" aria-label="播放速度"><option value="1">原速</option><option value=".5">半速</option><option value=".25">四分之一速</option></select>
+<span id="pos"></span></nav><div id="err" role="alert"></div></main>
+<h2>点一条记录，查看同一帧</h2>
+<p><small>上方进度条可以逐帧拖动。检查声音时往回拖一秒，切换两边旁白。抽帧和规则无法判断所有读音或内容是否准确。</small></p>
+<div id="rows"></div>
+<footer><small>离线播放需要保留本页和同目录的 build、review 文件夹。技术记录见 review.json。</small></footer>
+<script id="data" type="application/json">__REVIEW_DATA__</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),d=JSON.parse($('data').textContent),vs=Array.from(document.querySelectorAll('video')),fps=d.fps;
+$('title').textContent=d.title;$('summary').textContent=d.summary;
+let active=false,want=0,seq=0;
+function sync(){ $('bar').value=want;$('pos').textContent=(want/fps).toFixed(2)+' 秒　#'+want }
+function stop(){seq++;active=false;vs.forEach(v=>v.pause());$('play').textContent='同步播放'}
+function jump(frame){stop();want=Math.max(0,Math.min(Number($('bar').max),Number(frame)));vs.forEach(v=>{if(v.readyState)v.currentTime=(want+.08)/fps});sync()}
+function error(){stop();$('err').textContent='无法播放，请先完整解压，再用浏览器打开本页。'}
+function tick(id){
+ if(!active||id!==seq)return;
+ if(vs.some(v=>v.ended)){jump($('bar').max);return}
+ const leader=vs[$('audio').value==='0'?0:1],slave=vs[1-vs.indexOf(leader)];
+ if(!slave.seeking && Math.abs(slave.currentTime-leader.currentTime)>.085)slave.currentTime=leader.currentTime;
+ want=Math.min(Number($('bar').max),Math.floor(leader.currentTime*fps));sync();requestAnimationFrame(()=>tick(id))
+}
+$('play').onclick=async()=>{
+ if(active){jump(want);return}
+ if(want>=Number($('bar').max))jump(0);
+ active=true;const id=++seq;
+ try {await Promise.all(vs.map(v=>v.play()));if(id!==seq)return;$('play').textContent='暂停';tick(id)}catch(e){if(id===seq)error()}
+};
+$('back').onclick=()=>jump(want-1);$('next').onclick=()=>jump(want+1);
+$('bar').oninput=e=>jump(e.target.value);
+$('speed').onchange=()=>vs.forEach(v=>v.playbackRate=Number($('speed').value));
+$('audio').onchange=()=>vs.forEach((v,i)=>v.muted=i!==Number($('audio').value));
+for(const v of vs){
+ function ready(){$('bar').max=String(Math.max(0,Math.round(v.duration*fps)-1));v.currentTime=(want+.08)/fps;sync()}
+ v.onloadedmetadata=ready;v.onerror=error;if(v.error)error();else if(v.readyState)ready()
+}
+for(const r of d.rows){
+ const el=document.createElement('button');el.className=r.status;
+ const top=document.createElement('b');top.textContent=r.label+'　/　第 '+r.shot+' 镜　'+r.area+'　'+(r.frame/fps).toFixed(2)+' 秒';
+ const sub=document.createElement('small');sub.textContent=r.fix?(r.status==='fixed'?'已调整　':'建议　')+r.fix:'请看原片判断。';
+ el.append(top,document.createTextNode(r.what),sub);
+ el.onclick=()=>{for(const b of $('rows').children)b.setAttribute('aria-pressed',String(b===el));jump(r.frame);document.querySelector('main').scrollIntoView({block:'nearest'})};
+ $('rows').append(el)
+}
+if(!d.rows.length)$('rows').textContent='本次检查没有触发提示，保留初版。仍建议复听旁白、核对细节。';
+sync();
+</script></html>

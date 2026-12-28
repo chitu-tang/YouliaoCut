@@ -161,7 +161,7 @@ def preview_sheet(samples,out):
         name='storyboard.jpg' if not first else f'storyboard-{first//14+1}.jpg'
         page.save(out/name,quality=90,subsampling=0)
 
-def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,version=''):
+def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,version='',revisit=None):
     path=Path(path).resolve()
     if not path.is_file():raise ValueError('找不到输入文件。要把一句选题做成片，请用 youliao 入口，详见 README.md。')
     base=path.parent
@@ -179,12 +179,23 @@ def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,
     for val in [data.get('track')]+[s.get(k) for s in scenes for k in ('audio','video','image')]:
         if val and local(base,val).is_relative_to(out):raise ValueError('输出目录与源素材冲突')
     out.mkdir(parents=True,exist_ok=True)
-    timeline,wav=prepare(scenes,base,out,fps,mode,voice,data.get('track'))
+    # Revisions originate in this process. Never execute instructions or paths
+    # from a review report, and never synthesize a different take to compare.
+    for s in scenes:
+        s.pop('review_gain_db',None)
+        s.pop('protected',None)
+    if revisit is None:
+        timeline,wav=prepare(scenes,base,out,fps,mode,voice,data.get('track'))
+    else:
+        import review
+        previous,edits=revisit
+        timeline,wav=review.restore(previous,edits,out,scenes,fps)
     for s,tm in zip(scenes,timeline):
         s['transition_frames']=transitions.count(s,fps,tm['end_frame']-tm['start_frame'])
     env=quiet_times(wav)
     mixed=wav if mode=="silent" else foley.mix(wav,scenes,timeline,fps)
-    cues=[captions(s,tm,env,fps) for s,tm in zip(scenes,timeline)]
+    cues=([captions(s,tm,env,fps) for s,tm in zip(scenes,timeline)] if revisit is None
+          else [s['cues'] for s in edits['scenes']])
     for s,tm,cc in zip(scenes,timeline,cues):
         if s['kind']=='diagram':motion.bind(s,tm,cc,fps)
     bridge.resolve(scenes,timeline,fps)

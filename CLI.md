@@ -2,6 +2,10 @@
 
 请先[安装](INSTALL.md)。在解压后的文件夹里执行 `sh youliao --quick` 可复刻蜡烛样片。有 `story.json` 时优先用它。也可以执行 `sh youliao --quick --plan examples/diagram.json` 试做剪纸示例。以上入口会把 MP4 和同名工程目录放进 videos。下文介绍自选模型及常规命令。
 
+## v0.7 审片与返修
+
+正式导出默认启用 `--review auto`。要保留剪法并检查，用 `--review report`。复刻旧稿需要跳过这步时用 `--review off`。不要和 `--preview`、`--check` 或组件查询一起用。初版在 review，交付版在 build，审片台可逐帧对照。可在分镜根级设置 auto_review。技术和创作复查的范围见 [REVIEW.md](REVIEW.md)。
+
 ## v0.6 智能编排
 
 ```sh

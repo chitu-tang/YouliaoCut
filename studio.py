@@ -25,7 +25,7 @@ import rhythm
 import plan
 import visual
 
-VERSION='0.6.2'
+VERSION='0.7.0'
 ROOT=Path(__file__).resolve().parent
 
 
@@ -84,7 +84,7 @@ def verify(out,info):
                 audio_seconds=float(a['duration']),sha256=cut.digest(movie))
 
 
-def build(topic,data,out,mode='auto',height=1080,preview=False,voice=None,*,memory=None):
+def build(topic,data,out,mode='auto',height=1080,preview=False,voice=None,*,memory=None,review_mode='auto'):
     """Create a new episode. Publish its directory atomically only after verification."""
     out=Path(out).resolve()
     if out.exists():raise FileExistsError(f'目录已存在，请另选输出名称以保留原版 {out}')
@@ -105,12 +105,19 @@ def build(topic,data,out,mode='auto',height=1080,preview=False,voice=None,*,memo
         (folder/'script.txt').write_text('\n\n'.join(s['text'] for s in data['scenes'])+'\n',encoding='utf-8')
         media=folder/'build'
         info=cut.run(folder/'project.json',media,height=height,mode=mode,preview=preview,voice=voice)
+        appraisal=None
+        if not preview:
+            result=verify(media,info)
+            if review_mode!='off':
+                import review as reviewer
+                info,result,appraisal=reviewer.process(
+                    data,folder,info,result,verify,mode=review_mode)
         sheets(info,folder)
         selection=visual.report(data,folder,info)
         rhythm_stats=rhythm.report(data,folder,info,preview)
         memory.trace(data,info)
         if not preview:
-            result=verify(media,info)
+            if appraisal:result['review']=appraisal
             result['editorial']=review
             if selection:result['visual']=selection
             if rhythm_stats:result['orchestration']=rhythm_stats
@@ -170,12 +177,15 @@ def arguments(argv):
     p.add_argument('--quick',action='store_true',help='一键出片。读取 --plan、当前目录的 story.json 或随包蜡烛示例，保存到 videos')
     p.add_argument('--legacy',action='store_true',help='仅为早期无编导记录的旧 --plan 工程启用兼容模式')
     p.add_argument('--check',action='store_true',help='仅检查 --plan 给出的图形、字幕及项目')
+    p.add_argument('--review',choices=['auto','report','off'],help='正式导出自动审片返修 auto，report 只检查，off 保留旧剪法')
     p.add_argument('--preview',action='store_true',help='输出插画、分镜、旁白及字幕，跳过视频编码')
     p.add_argument('--mode',choices=['auto','local','say'],default='auto',help='有声模式，自动、离线普通话或 macOS 朗读')
     p.add_argument('--voice',help='macOS 系统音色，配合 --mode say')
     p.add_argument('--height',type=int,choices=(720,1080),default=1080)
     p.add_argument('-o','--output',type=Path,help='新建的单期文件夹，默认 episodes 下按时间命名')
     args=p.parse_args(argv)
+    if args.review and (args.library or args.find is not None or args.refresh_library or args.preview or args.check):
+        p.error('--review 只用于正式导出')
     if args.library or args.find is not None or args.refresh_library:
         if any([args.topic,args.quick,args.plan,args.check,args.preview,args.output,args.legacy,
                 args.ai,args.model,args.voice,args.channel is not None]):
@@ -236,7 +246,11 @@ def main(argv=None):
             return 0
         out=args.output or Path('episodes')/datetime.now().strftime('%Y%m%d-%H%M%S-%f')
         try:
-            path=build(args.topic,data,out,args.mode,args.height,args.preview,args.voice,memory=memory)
+            # The saved plan remembers the selected export policy on another computer.
+            policy=args.review or data.get('auto_review','auto')
+            if policy not in ('auto','report','off'):raise ValueError('auto_review 只能填 auto、report、off')
+            if args.review:data=dict(data,auto_review=policy)
+            path=build(args.topic,data,out,args.mode,args.height,args.preview,args.voice,memory=memory,review_mode=policy)
         except Exception:
             if not args.plan or str(args.plan)=='-':
                 with tempfile.NamedTemporaryFile('w',dir='.',prefix='draft-',suffix='.json',encoding='utf-8',delete=False) as f:

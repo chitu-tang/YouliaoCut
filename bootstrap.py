@@ -128,7 +128,7 @@ def main():
         subprocess.run([sys.executable, str(ROOT / "tts_local.py"),
                         "--check" if args.check else "--install"], check=True)
         if not args.check:
-            (BIN.parent / "ready").write_text("0.6.2\n", encoding="utf-8")
+            (BIN.parent / "ready").write_text("0.7.0\n", encoding="utf-8")
         print("YouliaoCut 已就绪。用 youliao.cmd --help 查看入口。" if os.name == "nt"
               else "YouliaoCut 已就绪。用 sh youliao --help 查看入口。")
     except (OSError, RuntimeError, ImportError, ValueError, subprocess.SubprocessError, zipfile.BadZipFile) as e:
