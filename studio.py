@@ -1,0 +1,208 @@
+"""YouliaoCut — one spoken idea, a visual plan, local sound, and a checked cut."""
+from __future__ import annotations
+import argparse
+from array import array
+from datetime import datetime
+import json
+import math
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import wave
+
+from PIL import Image, ImageDraw
+import art
+import cut
+import diagram
+import director
+import plan
+
+VERSION='0.2.1'
+ROOT=Path(__file__).resolve().parent
+
+
+def write_json(path,data):
+    path.write_text(json.dumps(data,ensure_ascii=False,indent=2,allow_nan=False)+'\n',encoding='utf-8')
+
+
+def sheets(data,out):
+    """Review first, middle and last positions. Keep diagram lettering free of subtitles."""
+    drawings=[(n,s) for n,s in enumerate(data['scenes'],1) if s.get('kind')=='diagram' or 'draw' in s]
+    for page in range(0,len(drawings),6):
+        subset=drawings[page:page+6]
+        image=Image.new('RGB',(1500,18+len(subset)*322),art.OUT)
+        d=ImageDraw.Draw(image)
+        for row,(idx,scene) in enumerate(subset):
+            for j,f in enumerate((.04,.5,.96)):
+                one=diagram.render(scene,f*6,f)
+                x,y=14+j*496,14+row*322
+                image.paste(one.resize((480,270),Image.Resampling.LANCZOS),(x,y))
+                art.say(d,(x+4,y+292),f'{idx:02}    {round(100*f)}%',23,art.PALE,400,'lm')
+        image.save(out/('motion.jpg' if page==0 else f'motion-{page//6+1}.jpg'),quality=91,subsampling=0)
+
+
+def verify(out,info):
+    """Check original speech per shot and decode the final AAC track separately from effects."""
+    fps=info['fps']
+    length=info['frames']/fps
+    timings=[]
+    with wave.open(str(out/'narration.wav'),'rb') as f:
+        rate=f.getframerate()
+        for s in info['scenes']:
+            tm=s['timing']
+            first=round(tm['start_frame']*rate/fps)
+            f.setpos(first)
+            samples=array('h',f.readframes(round(tm['speech_end']*rate)-first))
+            if sys.byteorder!='little':samples.byteswap()
+            level=sum(x*x for x in samples)/max(1,len(samples))
+            if tm['mode']=='silent' or level<64:
+                raise RuntimeError(f"第 {s['number']} 镜未检出有效旁白")
+            timings.append(dict(shot=s['number'],voice=tm['mode'],rms_dbfs=round(10*math.log10(level/32768**2),1)))
+    movie=out/'film.mp4'
+    streams=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',str(movie)]))['streams']
+    v,a=streams[:2]
+    if v['codec_name']!='h264' or a['codec_name']!='aac' or int(v['nb_frames'])!=info['frames']:
+        raise RuntimeError('成片流或帧数校验失败')
+    if abs(float(a['duration'])-length)>.035:
+        raise RuntimeError('声画时长差距过大')
+    raw=subprocess.check_output(['ffmpeg','-nostdin','-v','error','-xerror','-i',str(movie),
+                                 '-map','0:v:0','-f','null',os.devnull,'-map','0:a:0',
+                                 '-ac','1','-ar','8000','-f','s16le','pipe:1','-y'])
+    if not any(raw):raise RuntimeError('成片音轨为空')
+    return dict(version=VERSION,seconds=round(length,3),width=v['width'],height=v['height'],
+                fps=fps,frames=info['frames'],shots=len(timings),
+                diagrams=sum(s['kind']=='diagram' for s in info['scenes']),
+                captions=sum(len(s['cues']) for s in info['scenes']),sound=timings,
+                audio_seconds=float(a['duration']),sha256=cut.digest(movie))
+
+
+def build(topic,data,out,mode='auto',height=1080,preview=False,voice=None):
+    """Create a new episode. Publish its directory atomically only after verification."""
+    out=Path(out).resolve()
+    if out.exists():raise FileExistsError(f'目录已存在，请另选输出名称以保留原版 {out}')
+    out.parent.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=out.parent,prefix='.youliao-') as scratch:
+        folder=Path(scratch)/'episode'
+        folder.mkdir()
+        write_json(folder/'project.json',data)
+        (folder/'topic.txt').write_text(topic+'\n',encoding='utf-8')
+        sources=data.get('sources') or ['没有提供来源。事实性内容待核实。']
+        (folder/'sources.txt').write_text('\n\n'.join(sources)+'\n',encoding='utf-8')
+        (folder/'script.txt').write_text('\n\n'.join(s['text'] for s in data['scenes'])+'\n',encoding='utf-8')
+        pictures=diagram.expand(data)
+        sheets(pictures,folder)
+        media=folder/'build'
+        info=cut.run(folder/'project.json',media,height=height,mode=mode,preview=preview,voice=voice)
+        if not preview:
+            result=verify(media,info)
+            write_json(folder/'check.json',result)
+            print(f"核验通过。{result['diagrams']} 个自绘镜头，{result['captions']} 条字幕，{result['seconds']} 秒。")
+        if out.exists():raise FileExistsError(f'目标已存在 {out}')
+        folder.rename(out)
+    return out
+
+
+def quick_plan(root):
+    """Prefer the user's storyboard. Never hide a broken input by rendering the demo."""
+    supplied = root / 'story.json'
+    if supplied.exists() or supplied.is_symlink():
+        if not supplied.is_file() or supplied.is_symlink():
+            raise ValueError('请把普通文件 story.json 放在一键出片旁边。')
+        return supplied
+    if any(p.name.lower().startswith('story') and p.is_file() for p in root.iterdir()):
+        raise ValueError('发现可能的分镜文件。请确认完整文件名为 story.json，留意多出的 .txt 或下载编号。')
+    return root / 'examples' / 'candles.json'
+
+
+def export_quick(path):
+    """Keep a complete editable project and place a copy of its movie beside it."""
+    movie = path / 'build' / 'film.mp4'
+    target = path.with_suffix('.mp4')
+    try:
+        with movie.open('rb') as src, target.open('xb') as dst:
+            shutil.copyfileobj(src, dst)
+    except OSError as exc:
+        print(f'成片已保存，无法另存快捷副本。{exc}', file=sys.stderr)
+        return movie
+    return target
+
+
+def arguments(argv):
+    p=argparse.ArgumentParser(prog='youliao',description='给一个选题，生成有画面、有解说、可重剪的中文视频。')
+    p.add_argument('topic',nargs='?',help='用引号括起一句选题')
+    p.add_argument('--version',action='version',version=VERSION)
+    p.add_argument('--ai',choices=['ollama','codex'],help='已配置的本机 Ollama 或明确选用的 Codex CLI')
+    p.add_argument('--model',help='本地 Ollama 模型名')
+    p.add_argument('--plan',type=Path,help='当前 AI 助手按 SKILL.md 写出的 JSON，- 表示标准输入')
+    p.add_argument('--quick',action='store_true',help='一键出片。读取 --plan、当前目录的 story.json 或随包蜡烛示例，保存到 videos')
+    p.add_argument('--check',action='store_true',help='仅检查 --plan 给出的图形、字幕及项目')
+    p.add_argument('--preview',action='store_true',help='输出插画、分镜、旁白及字幕，跳过视频编码')
+    p.add_argument('--mode',choices=['auto','local','say'],default='auto',help='有声模式，自动、离线普通话或 macOS 朗读')
+    p.add_argument('--voice',help='macOS 系统音色，配合 --mode say')
+    p.add_argument('--height',type=int,choices=(720,1080),default=1080)
+    p.add_argument('-o','--output',type=Path,help='新建的单期文件夹，默认 episodes 下按时间命名')
+    args=p.parse_args(argv)
+    if args.quick:
+        if args.ai or args.output or args.check or args.preview or args.model or args.voice or args.mode=='say':
+            p.error('--quick 只用于已有分镜的本地出片，请勿另选编导、预览或输出目录')
+        if args.topic and not args.plan:
+            p.error('有新选题时请让助手先写分镜，再用 --quick --plan 指定文件')
+        args.mode='local'
+    elif args.model is None:
+        args.model=os.getenv('YOULIAO_MODEL')
+    if args.check and not args.plan:p.error('--check 仅检查已有计划，请提供 --plan')
+    if args.plan and args.ai:p.error('--plan 与 --ai 二选一')
+    if not args.topic and not (args.check or args.quick):p.error('请给一句选题。用法见 README.md')
+    if args.topic and (not args.topic.strip() or len(args.topic)>1200):p.error('请提供 1 到 1200 字的选题')
+    return args
+
+
+def main(argv=None):
+    args=arguments(argv)
+    try:
+        if args.quick:
+            args.plan=args.plan or quick_plan(Path.cwd())
+            print('这次使用的分镜文件为', args.plan, flush=True)
+            args.output=Path('videos')/datetime.now().strftime('%Y%m%d-%H%M%S-%f')
+        if args.output and args.output.exists():raise FileExistsError('请另选新的输出目录。不会覆盖已有文件。')
+        if args.plan:
+            if str(args.plan)=='-':raw=sys.stdin.buffer.read(director.MAX_BYTES+1).decode('utf-8')
+            else:
+                if args.plan.stat().st_size>director.MAX_BYTES:raise ValueError('分镜文件超过 2 MB')
+                raw=args.plan.read_text(encoding='utf-8-sig')
+            data=director.unpack(raw)
+            if args.quick:
+                args.topic=args.topic or data['title']
+                print(f"正在制作《{data['title']}》，请等到出现“成片已保存”再关闭窗口。",flush=True)
+        else:
+            engine=args.ai or os.getenv('YOULIAO_AI') or ('ollama' if args.model else '')
+            if not engine:
+                raise ValueError('尚未选择编导。把这个文件夹和选题交给 AI 助手读 SKILL.md，或加 --model 已安装的本地模型名，或明确选择 --ai codex。')
+            data=director.direct(args.topic,engine,args.model)
+        if args.check:
+            print('分镜数据、绘图指令及字幕文本通过静态检查。')
+            return 0
+        out=args.output or Path('episodes')/datetime.now().strftime('%Y%m%d-%H%M%S-%f')
+        try:
+            path=build(args.topic,data,out,args.mode,args.height,args.preview,args.voice)
+        except Exception:
+            if not args.plan or str(args.plan)=='-':
+                with tempfile.NamedTemporaryFile('w',dir='.',prefix='draft-',suffix='.json',encoding='utf-8',delete=False) as f:
+                    json.dump(data,f,ensure_ascii=False,indent=2)
+                    print('已保留编导结果，可用 --plan 重新渲染',f.name,file=sys.stderr)
+            raise
+        if args.quick:
+            print('成片已保存。打开 videos 文件夹，双击最新的 MP4。',export_quick(path))
+        else:
+            print('分镜' if args.preview else '成片',path/'build'/('storyboard.jpg' if args.preview else 'film.mp4'))
+        return 0
+    except (ValueError,TypeError,KeyError,IndexError,AttributeError,OverflowError,RuntimeError,OSError,subprocess.SubprocessError,wave.Error) as exc:
+        print('未出片。'+str(exc),file=sys.stderr)
+        return 1
+
+
+if __name__=='__main__':
+    raise SystemExit(main())

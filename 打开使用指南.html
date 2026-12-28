@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>友聊剪辑 · 做出你的第一条短片</title>
+<style>
+:root{--ink:#122035;--muted:#4f6171;--mint:#6de1bd;--paper:#faf8f1;--rule:#d3d7d3;--deep:#076455}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+main,header,footer{width:min(1140px,92%);margin:auto}
+header,footer,nav,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding:22px 0;border-bottom:1px solid var(--rule)}
+.logo{display:flex;align-items:center;gap:9px;font-size:20px;font-weight:800}
+a{color:var(--deep);text-underline-offset:4px}
+header a,footer{font-size:14px;color:var(--muted)}
+section{display:grid;grid-template-columns:1fr 1.45fr;gap:5%;align-items:center;margin:44px 0}
+h1,h2,p,figure{margin:0}
+h1{font-size:clamp(34px,4.1vw,58px);font-weight:800;line-height:1.24;letter-spacing:-.04em;margin:12px 0 18px}
+h2{font-size:24px;margin:0 0 13px}
+p,figcaption{color:var(--muted)}
+.kicker{color:var(--deep);font-weight:700;font-size:14px;letter-spacing:.08em}
+figcaption{font-size:14px;margin-top:9px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+video{width:100%;aspect-ratio:16/9;display:block;border-radius:18px;background:#111c31}
+article{display:grid;grid-template-columns:1fr 1.45fr;gap:5%;margin:25px 0 35px;border-top:1px solid var(--rule);padding-top:32px}
+.num{background:var(--ink);color:var(--mint);border-radius:50%;padding:5px 10px;margin-right:10px;font-size:16px;vertical-align:3px}
+table{width:100%;text-align:left;border-collapse:collapse;margin:12px 0}
+th,td{border-bottom:1px solid var(--rule);padding:8px 5px}
+td{font-weight:600;color:var(--deep)}
+button{border:0;border-radius:9px;background:var(--ink);color:white;cursor:pointer;padding:10px 16px;font:inherit;font-size:15px;font-weight:600}
+button:focus-visible,summary:focus-visible{outline:3px solid #c25436;outline-offset:3px}
+nav{justify-content:flex-start;gap:3px;margin-bottom:12px}
+nav button{background:transparent;color:var(--muted);padding:7px 13px}
+nav button[aria-pressed=true]{background:#d8f4e9;color:#115e4f}
+.prompt{background:#fff;border:1px solid var(--rule);border-radius:14px;padding:16px 18px;margin:15px 0}
+textarea{width:100%;display:block;resize:vertical;color:var(--ink);font:inherit;line-height:1.6;background:none;border:0;min-height:84px}
+small{font-size:14px;color:var(--muted)}
+.actions{margin-top:8px}
+details{border-top:1px solid var(--rule);padding:16px 0}
+summary{cursor:pointer;font-weight:650}
+details p{margin-top:10px}
+footer{border-top:1px solid var(--rule);padding:22px 0 36px}
+@media(max-width:820px){article,section{grid-template-columns:1fr;gap:22px;margin:26px 0}textarea{min-height:128px}h1 br{display:none}h2{font-size:21px}header{padding:15px 0}nav button{padding:7px 10px}.prompt{padding:12px}}
+</style>
+</head>
+<body>
+<header><div class="logo"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#122035"/><path d="M9 10v14l10-7z" fill="#6de1bd"/><path d="M23 11v12" stroke="#ffd17f" stroke-width="4" stroke-linecap="round"/></svg>友聊剪辑 <small>YouliaoCut</small></div><a href="https://github.com/chitu-tang/YouliaoCut">GitHub 项目主页 ↗</a></header>
+<main>
+<section>
+<div><div class="kicker">新手指南　/　第一条短片</div>
+<h1>说一句选题，<br>做一条动画。</h1>
+<p>先看看两根蜡烛怎么讲清一道数学题。你只需要给出问题，AI 负责写稿、画图，电脑负责配音、加字幕和剪辑。</p></div>
+<figure><video controls playsinline preload="metadata" src="demo/candles.mp4" poster="demo/cover.jpg" aria-label="两根蜡烛，有声样片，已内嵌中文字幕"></video>
+<figcaption><span>两根蜡烛　·　55 秒　·　普通话配音</span><a href="demo/candles.mp4">单独打开视频 ↗</a></figcaption></figure>
+</section>
+<article>
+<div>
+<h2><span class="num">1</span>双击安装，试做蜡烛</h2>
+<p>回到刚才解压的文件夹。保持联网，留约 1.5 GB 空间，找到适合你电脑的文件，双击它。</p>
+<table><tbody><tr><th>苹果电脑</th><td>一键出片.command</td></tr><tr><th>Windows x64</th><td>一键出片.cmd</td></tr></tbody></table>
+<p>第一次会下载工具和普通话音色。等窗口出现「成片已保存」，打开 <strong>videos</strong>，双击最新的 <strong>MP4</strong>。</p>
+</div>
+<div>
+<h2><span class="num">2</span>选一个助手，发出你的选题</h2>
+<nav aria-label="选择电脑端助手"><button aria-pressed="true">WorkBuddy</button><button aria-pressed="false">豆包工作</button><button aria-pressed="false">其他助手</button></nav>
+<p id="where" aria-live="polite">新建本地任务，点输入框左下角「选择分组」，选择刚才解压的 YouliaoCut 文件夹。</p>
+<div class="prompt">
+<textarea id="idea" aria-label="要发给助手的话" rows="3">请读当前文件夹里的 SKILL.md，给我做一条有旁白、字幕和动画的短视频，讲清楚从一本书的第五页读到第十页，一共读了几页？做好后发我能点开的 MP4。</textarea>
+<div class="actions"><small id="result" role="status">可以直接把上面的问题换成自己的。</small><button id="copy">复制这句话</button></div>
+</div>
+<p>粘贴给助手。等它做完，在回复里打开新片，或到 <strong>videos</strong> 找最新的 MP4。</p>
+</div>
+</article>
+<details><summary>助手只能给文件，不能运行程序怎么办？</summary><p>让助手按 SKILL.md 和 DRAW.md 给出完整的自绘分镜文件 story.json。放在「一键出片」旁边，旧稿请先备份移走。再双击一次。没有 story.json 时会重新做蜡烛样片。</p></details>
+<details><summary>第一次使用时，为什么会弹出提示？</summary><p>安装需要联网下载配音和剪辑工具。请核对文件来源、程序和目录后按需授权，不要关闭系统保护。若下载失败，网络恢复后可重试。苹果芯片 Mac 已实测，其他系统及两款助手的账号权限请以实际运行为准。</p></details>
+<details><summary>需要额外购买服务或上传录音吗？</summary><p>试做蜡烛和本机配音剪辑无需付费或上传录音。新题目需要你自己的 AI 助手，可能消耗助手额度。对话按对应平台规则处理，别发敏感资料。这个页面只播放包内视频，修改后的文字只在本页临时保留。</p></details>
+</main>
+<footer><span>友聊剪辑　·　0.2.1</span><a href="https://github.com/chitu-tang/YouliaoCut/blob/main/PLATFORMS.md">查看两款助手的技能导入步骤 ↗</a></footer>
+<script>
+const tips = [document.querySelector('#where').textContent,'点「新工作任务」，选「本地电脑」，点「项目 → 通过本地文件夹创建项目」，选择 YouliaoCut 文件夹。','用能读写本地文件、运行程序的助手打开 YouliaoCut 文件夹。确认它能读到 SKILL.md。'];
+const tabs = document.querySelectorAll('nav button');
+tabs.forEach((b, i) => b.onclick = () => {
+  tabs.forEach((t) => t.setAttribute('aria-pressed', String(t === b)));
+  document.querySelector('#where').textContent = tips[i];
+});
+const idea = document.querySelector('#idea'), result = document.querySelector('#result');
+idea.oninput = () => { result.textContent = '编辑后再复制，刷新页面会恢复原文。'; };
+document.querySelector('#copy').onclick = async () => {
+  if (!idea.value.trim()) { result.textContent = '先写一句你的选题。'; idea.focus(); return; }
+  try { await navigator.clipboard.writeText(idea.value); result.textContent = '已复制，回到助手里粘贴即可。'; }
+  catch { idea.focus(); idea.select(); result.textContent = '已选中，按 ⌘C 或 Ctrl+C 复制。'; }
+};
+</script>
+</body></html>

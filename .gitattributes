@@ -1,0 +1,9 @@
+* text=auto
+*.sh text eol=lf
+*.command text eol=lf
+youliao text eol=lf
+*.cmd text eol=crlf
+*.ttf binary
+*.gif binary
+*.jpg binary
+*.mp4 binary

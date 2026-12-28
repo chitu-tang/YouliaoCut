@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH='' cd "$(dirname "$0")" && pwd)
+if [ ! -f "$root/.runtime/ready" ] || [ ! -x "$root/.venv/bin/python" ]; then
+    sh "$root/install.sh"
+fi
+unset PYTHONHOME PYTHONPATH
+export PYTHONUTF8=1 PYTHONNOUSERSITE=1 PATH="$root/.runtime/bin:$root/.venv/bin:$PATH"
+exec "$root/.venv/bin/python" "$root/studio.py" "$@"

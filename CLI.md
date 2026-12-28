@@ -1,0 +1,30 @@
+# 用命令行制作和修改视频
+
+请先[安装](INSTALL.md)。在解压后的文件夹里执行 `sh youliao --quick` 可复刻蜡烛样片。有 `story.json` 时优先用它。也可以执行 `sh youliao --quick --plan examples/diagram.json` 试做剪纸示例。以上入口会把 MP4 和同名工程目录放进 videos。下文介绍自选模型及常规命令。
+
+## 已有 AI，终端里给一句选题
+
+在 AI 对话里直接交给助手即可。若从终端单独运行，可以自行选一种编导服务。下面的命令都在解压目录执行，Windows 使用 `.\youliao.cmd` 代替 `sh youliao`。
+
+**已有本地 Ollama 模型**　用实际已安装的模型名替换 mymodel。程序向本机 127.0.0.1 的 11434 端口发出 [Ollama JSON 请求](https://docs.ollama.com/api/chat)，不自动安装或拉取编导模型。推荐能可靠输出复杂 JSON 的模型。请使用确实在本地运行的模型。单独的本地接口不会自动浏览网页，适合可复算问题、原创故事或已核实材料。
+
+```sh
+export YOULIAO_MODEL=mymodel
+sh youliao "为什么一本书从第五页读到第十页，一共读了六页？"
+```
+
+**已有并登录 Codex CLI**　明确选用时会通过 [codex exec](https://developers.openai.com/codex/noninteractive) 发送选题和公开绘图规范，使用自己的账号、配置和额度，可能计费。程序不会为你创建账户，也不会在失败时自动重复远程请求。
+
+```sh
+sh youliao "把一张长方形纸折两次，会留下几条折痕？请说明折法" --ai codex
+```
+
+可以在自己的终端设置 `YOULIAO_AI=codex`，之后只需 `sh youliao "另一个新选题"`。若不选服务，也没有提供 --plan，启动器会提示如何选择。不会擅自外发内容或把一句问题念一遍当作解说片。
+
+## 一期视频里有什么
+
+- **看成片**　默认在 episodes 下创建独立目录，build/film.mp4 是 1080p H.264 / AAC 成片。另有封面、字幕、含时间码的分镜、干声及时间线。
+- **看过程**　motion.jpg 展示每个自绘镜头的三个位置。check.json 记录每段旁白、总帧数、音画时长和文件指纹。来源或算式在 sources.txt。核验文件能排除空声和编码错误，事实与表现仍需人或助手复核。
+- **自己改**　编辑 project.json 的副本，执行 `sh youliao "原选题" --plan 修改稿.json -o revision`。使用 --preview 跳过最终视频编码，--check 只查数据。--plan 模式由当前助手或你自己提供编导结果，命令不会再次调用大模型。
+- **换声音**　--mode local 使用本机 Piper 普通话。Mac 还可用 --mode say --voice Tingting。没有可用语音会报错，静音演示仅在底层明确指定。见 [配音与许可](VOICE.md)。
+- **剪自己的录音或视频**　[剪辑说明](EDITING.md) 提供逐行稿、字幕、原声和本地素材入口。需要自绘就看 [图形和动画规范](DRAW.md) 或 [随包 Skill](SKILL.md)。用包内 Python 执行 `-m unittest discover -s tests -v` 运行测试。

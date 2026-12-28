@@ -1,0 +1,38 @@
+# 普通话旁白
+
+新装用户可先运行随包的安装程序。安装器会在项目隔离环境内准备 Piper，并运行 `python tts_local.py --install`。首次安装需要联网获取公开依赖和语音模型。下载内容不包括你的稿件、音频或任何声音样本。离线合成只需本机 CPU。
+
+## 如何选择
+
+| 剪辑参数 | 行为 |
+| --- | --- |
+| `--mode auto` | 优先使用工程里提供的原声。没有原声时先用 Piper 普通话。如本机无法启动 Piper，macOS 可退回到系统朗读并提示。已用 Piper 生成的镜头之后若出错会停下，避免同一条片中途换嗓音。 |
+| `--mode local` | 所有分镜都用本地 Piper 合成。没有模型或引擎出错时停止。三平台通用的配音入口。 |
+| `--mode say --voice Tingting` | 使用 macOS 系统语音。需要该语音已安装且当前环境允许朗读。auto 下指定 `--voice` 也会为未提供原声的段落选择系统朗读。 |
+| `--mode silent` | 主动选择无声预览，按文本估计时长，也关闭音效。 |
+
+合成时不下载权重，不调用在线语音服务。Piper 作为独立命令运行，台词通过标准输入传递，进程设置 `ORT_DISABLE_TELEMETRY=1`。两项噪声参数设为零，以降低预览和正式渲染时的差异。语音合成失败不会默默输出无声片。工程含自有录音时请选择 auto，强制朗读会忽略原音。
+
+普通话旁白建议每段约 20 到 40 个字。日期、百分比、公式可先写成读法，画面标题使用数字。多音字、专有名词和长句要复听。最终的 `timeline.json` 会列出每段使用的音源，`narration.wav` 保留拼好的干声。
+
+## 试音与离线准备
+
+以下命令在项目目录下运行，python 指向项目的 .venv 解释器。无系统音色时可以直接验证 local 模式。试音会合成短句并检查波形，不会改变系统音量。
+
+```sh
+python tts_local.py --check
+python cut.py examples/hello.txt -o voice-test --mode local --preview
+```
+
+如果无法访问 Hugging Face，可在能联网的电脑下载下列两个文件，原名放进项目的 `.runtime/voice/`，再运行试音命令。权重校验失败时请重新下载并检查代理，勿跳过校验。首次安装以外的渲染不会自动下载模型。
+
+| 文件 | SHA-256 |
+| --- | --- |
+| [zh_CN-huayan-medium.onnx](https://huggingface.co/rhasspy/piper-voices/resolve/main/zh/zh_CN/huayan/medium/zh_CN-huayan-medium.onnx) | `9929917bf8cabb26fd528ea44d3a6699c11e87317a14765312420be230be0f3d` |
+| [zh_CN-huayan-medium.onnx.json](https://huggingface.co/rhasspy/piper-voices/resolve/main/zh/zh_CN/huayan/medium/zh_CN-huayan-medium.onnx.json) | `d521dc45504a8ccc99e325822b35946dd701840bfb07e3dbb31a40929ed6a82b` |
+
+音色共约 63.2 MB。另需下载引擎和推理依赖。[Piper 1.9.2](https://pypi.org/project/piper-tts/1.9.2/#files) 发布了适合常见 Mac、Windows x64、Linux x64 和 Linux ARM64 的 Python 安装包。不同系统还受 ONNX Runtime 和媒体工具可用性影响。这版普通话通路已在 macOS Apple Silicon 和 Python 3.12 下实测，其他平台需真机复核。
+
+## 许可与使用边界
+
+本项目的 MIT 许可只覆盖自有代码和文档。公开源码包不含 Piper 可执行文件、语音模型或训练素材。[Piper 引擎](https://pypi.org/project/piper-tts/1.9.2/) 标注 GPL-3.0-or-later。[语音仓库](https://huggingface.co/rhasspy/piper-voices) 标注 MIT，[Huayan 模型卡](https://huggingface.co/rhasspy/piper-voices/blob/main/zh/zh_CN/huayan/medium/MODEL_CARD) 把训练数据集许可标注为 Unknown。公开音色不等于已取得特定商业用途的全部权利。再分发第三方组件或商用前请单独核对相关条款，也可使用有权使用的自备录音。系统音色按对应平台条款使用。

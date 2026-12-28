@@ -1,0 +1,65 @@
+{
+  "title": "剪一刀，周长多了多少？",
+  "channel": "纸上小实验",
+  "fps": 24,
+  "sources": ["正方形边长 8 厘米，沿平行于一边的中线剪成两个长 8、宽 4 厘米的长方形。周长和从 4 × 8 = 32 厘米变为 2 × 2 × (8 + 4) = 48 厘米。"],
+  "scenes": [
+    {
+      "kind": "diagram",
+      "text": "正方形的纸，沿中线一剪。两张纸的周长加起来，多了多少？",
+      "captions": ["正方形的纸，沿中线一剪", "两张纸的周长加起来", "多了多少？"],
+      "draw": [
+        {"op":"group","x":580,"y":460,"dx":-90,"at":0,"until":0.85,"children":[
+          {"op":"rect","x":0,"y":9,"w":440,"h":440,"round":12,"fill":"ink"},
+          {"op":"rect","x":0,"y":0,"w":440,"h":440,"round":12,"fill":"cream"},
+          {"op":"line","points":[[0,-220],[0,220]],"stroke":"coral","width":6},
+          {"op":"line","points":[[-220,-246],[220,-246]],"stroke":"cream","width":3},
+          {"op":"line","points":[[-220,-258],[-220,-234]],"stroke":"cream","width":4},
+          {"op":"line","points":[[220,-258],[220,-234]],"stroke":"cream","width":4},
+          {"op":"text","x":0,"y":-293,"text":"8 厘米","size":52},
+          {"op":"group","y":-97,"dy":303,"at":0.1,"until":0.56,"off":0.65,"children":[
+            {"op":"poly","points":[[-64,110],[49,-80],[61,-68],[-26,87]],"fill":"#95AAC6","stroke":"ink","width":4},
+            {"op":"poly","points":[[64,110],[-49,-80],[-61,-68],[26,87]],"fill":"#DDECF6","stroke":"ink","width":4},
+            {"op":"circle","x":-59,"y":-90,"r":34,"fill":"ink","stroke":"coral","width":14},
+            {"op":"circle","x":59,"y":-90,"r":34,"fill":"ink","stroke":"coral","width":14},
+            {"op":"circle","r":10,"fill":"gold","stroke":"ink","width":3}
+          ]}
+        ]},
+        {"op":"text","x":1270,"y":355,"size":105,"text":"沿中线一刀","fill":"gold"},
+        {"op":"text","x":1270,"y":492,"size":66,"text":"两张纸的周长之和"},
+        {"op":"tag","x":1270,"y":641,"dy":-18,"at":0.49,"until":0.65,"text":"增加多少？","fill":"mint","size":61}
+      ]
+    },
+    {
+      "kind": "diagram",
+      "text": "原来的四条边都还在。切口两侧，各多了八厘米，加起来正好多了十六厘米。",
+      "captions": ["原来的四条边都还在", "切口两侧，各多了八厘米", "加起来正好多了十六厘米"],
+      "emphasis":["十六厘米"],
+      "draw": [
+        {"op":"group","x":380,"y":460,"dx":-70,"until":0.25,"children":[
+          {"op":"rect","w":220,"h":440,"fill":"cream"},
+          {"op":"line","points":[[110,-220],[110,220]],"stroke":"coral","width":15,"at":0.22},
+          {"op":"text","x":-10,"text":"8 厘米","size":45,"fill":"ink","at":0.27}
+        ]},
+        {"op":"group","x":600,"y":460,"dx":70,"until":0.25,"flip":true,"children":[
+          {"op":"rect","w":220,"h":440,"fill":"cream"},
+          {"op":"line","points":[[110,-220],[110,220]],"stroke":"coral","width":15,"at":0.37},
+          {"op":"text","x":-10,"text":"8 厘米","size":45,"fill":"ink","at":0.42}
+        ]},
+        {"op":"tag","x":490,"y":757,"size":50,"fill":"coral","text":"两条新边","at":0.35},
+        {"op":"text","x":1280,"y":340,"size":68,"text":"切口两侧各算一次"},
+        {"op":"text","x":1280,"y":480,"size":104,"text":"8 + 8 = 16","fill":"gold","at":0.46},
+        {"op":"tag","x":1280,"y":644,"size":65,"text":"多了 16 厘米","fill":"mint","at":0.61,"until":0.73,"scale":0.8,"grow":1.25}
+      ]
+    },
+    {
+      "kind":"bars",
+      "heading":"核对周长",
+      "text":"算一遍，原来三十二厘米。现在，每张二十四厘米，两张就是四十八厘米。",
+      "items":["整张","剪开后合计"],
+      "values":[32,48],
+      "unit":"厘米",
+      "fade_out":0.36
+    }
+  ]
+}
