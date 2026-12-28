@@ -10,6 +10,7 @@ import art
 import asset_match
 import collection_view
 import diagram
+import motion
 import shelf
 import transitions
 import visual
@@ -102,6 +103,8 @@ def _times(nodes, paths):
             node=items[part]
             lo=max(lo,node.get('at',0))
             hi=min(hi,node.get('off',1))
+            if node.get('motion',{}).get('type') in ('pop','slide','trace'):
+                lo=max(lo,motion.window(node)[0])
             items=node['children']
         if hi>lo:yield (lo+hi)/2
         for child in items:

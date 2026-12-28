@@ -74,7 +74,7 @@ def _fetch(url):
     for _ in range(REDIRECTS + 1):
         host, path = _target(url)
         with closing(_connect(host)) as conn:
-            conn.request('GET', path, headers={'User-Agent': 'YouliaoCut/0.5 sourcecheck',
+            conn.request('GET', path, headers={'User-Agent': 'YouliaoCut/0.6 sourcecheck',
                                                'Accept': 'text/html, text/plain',
                                                'Accept-Encoding': 'identity'})
             with conn.getresponse() as response:

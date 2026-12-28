@@ -1,5 +1,7 @@
 # 一句话选题，怎样选画面
 
+新题还要阅读 [组合](STAGE.md)、[动作](ACTIONS.md) 和 [跟随](TRANSITIONS.md)。开启 orchestration 后，stage 可作为独立 draw 和单一版式以外的第三种构图方式。
+
 这份手册是 [YouliaoCut Skill](SKILL.md) 的一部分。使用当前助手理解语义、构思看得见的动作和复核，包里的程序负责本地检索、编排和逐帧绘制。没有远程素材库、向量服务、个人 Skill 或额外图片账号。你可以双击 **视觉组件库.html** 看实际动效，也可以看[十种构图总览](demo/components.jpg)。
 
 新选题先读 [GROWTH.md](GROWTH.md)。画面布局从下列组件中检索，内部物体也可以独立匹配和积累。

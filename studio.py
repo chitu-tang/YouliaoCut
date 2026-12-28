@@ -21,10 +21,11 @@ import diagram
 import director
 import editorial
 import growth
+import rhythm
 import plan
 import visual
 
-VERSION='0.5.0'
+VERSION='0.6.0'
 ROOT=Path(__file__).resolve().parent
 
 
@@ -102,16 +103,17 @@ def build(topic,data,out,mode='auto',height=1080,preview=False,voice=None,*,memo
         (folder/'编导手记.txt').write_text(notes+'\n',encoding='utf-8')
         (folder/'sources.txt').write_text('\n\n'.join(sources)+'\n',encoding='utf-8')
         (folder/'script.txt').write_text('\n\n'.join(s['text'] for s in data['scenes'])+'\n',encoding='utf-8')
-        pictures=diagram.expand(data)
-        sheets(pictures,folder)
         media=folder/'build'
         info=cut.run(folder/'project.json',media,height=height,mode=mode,preview=preview,voice=voice)
+        sheets(info,folder)
         selection=visual.report(data,folder,info)
+        rhythm_stats=rhythm.report(data,folder,info,preview)
         memory.trace(data,info)
         if not preview:
             result=verify(media,info)
             result['editorial']=review
             if selection:result['visual']=selection
+            if rhythm_stats:result['orchestration']=rhythm_stats
             write_json(folder/'check.json',result)
             print(f"音画技术检查通过。{result['diagrams']} 个图解镜头，{result['captions']} 条字幕，{result['seconds']} 秒。")
         if out.exists():raise FileExistsError(f'目标已存在 {out}')
@@ -228,7 +230,8 @@ def main(argv=None):
         if args.check:
             _,rows=visual.design(data)
             for row in rows:
-                print(f"{row['shot']:02}  {row['pick']}  {row['transition']['type']}  {row['reason']}")
+                note='    配音后核对跟随 '+'、'.join(row['follow_candidates']) if row.get('follow_candidates') else ''
+                print(f"{row['shot']:02}  {row['pick']}  {row['transition']['type']}  {row['reason']}{note}")
             print('分镜数据、绘图指令及字幕文本通过静态检查。')
             return 0
         out=args.output or Path('episodes')/datetime.now().strftime('%Y%m%d-%H%M%S-%f')

@@ -1,0 +1,31 @@
+{
+  "title":"一封会飞的信",
+  "editorial":{"mode":"story","topic":"讲讲一封给月亮的信","question":"寄给月亮的信，往哪里投？","audience":"喜欢折纸的小朋友","premise":"月亮可以收信的虚构故事","angle":"折一架纸飞机，信自己会飞","counterpoint":"邮筒里没有通往月亮的路","discarded":"省去旁观者，跟着同一架飞机飞","voice":"带一点好奇，轻快"},
+  "visual_design":true, "orchestration":true,
+  "symbols":{
+    "飞机":[
+      {"op":"poly","points":[[-154,-104],[169,-24],[-65,44]],"fill":"cream"},
+      {"op":"poly","points":[[-65,44],[169,-24],[-68,104]],"fill":"#51A4AB"},
+      {"op":"poly","points":[[-154,48],[169,-24],[-20,114]],"fill":"mint"},
+      {"op":"line","points":[[-140,51],[149,-18]],"width":5,"stroke":"cream"},
+      {"op":"circle","x":-47,"y":57,"r":16,"fill":"coral"}],
+    "月牙":[
+      {"op":"circle","r":126,"fill":"gold"},
+      {"op":"circle","r":114,"x":52,"y":-28,"fill":"#101F38"},
+      {"op":"arc","x":-76,"y":10,"r":13,"start":20,"end":150,"stroke":"ink","width":6},
+      {"op":"circle","x":-83,"y":40,"r":12,"fill":"coral"}]
+  },
+  "scenes":[
+    {"role":"question","text":"寄给月亮的信，要怎么送呢？","captions":["寄给月亮的信","要怎么送呢"],"bg":"#101F38","visual":{"query":"纸飞机和月牙同场相遇"},
+     "stage":{"heading":"谁来送信？","parts":[{"use":"飞机","label":"一封信"},{"use":"月牙","label":"收信人","motion":{"type":"pop","cue":[1,1],"part":[0.3,0.8]}}]}},
+    {"role":"example","text":"折成飞机，绕过屋顶，飞向星空。","captions":["折成飞机","绕过屋顶","飞向星空"],"bg":"#101F38","visual":{"query":"飞机绕过屋顶向上飞","follow":"飞机","reason":"飞行从左下延伸到右上，给屋顶和弧线各自留出位置。"},
+     "draw":[
+       {"op":"rect","x":815,"y":945,"w":375,"h":480,"fill":"#315572"},
+       {"op":"poly","points":[[570,716],[815,520],[1060,716]],"fill":"coral"},
+       {"op":"rect","x":815,"y":784,"w":84,"h":84,"round":15,"fill":"gold"},
+       {"op":"curve","points":[[185,614],[680,170],[938,447],[1550,270]],"stroke":"#90B7CD","width":6,"motion":{"type":"trace","cue":[2,3]}},
+       {"op":"use","name":"飞机","x":302,"y":570,"motion":{"type":"keys","cue":[2,3],"frames":[[0,0,0,1,-12],[0.45,459,-243,0.93,3],[1,1248,-300,0.7,-10]]}}]},
+    {"role":"view","text":"月亮拆开信，笑了起来。信上只有两个字，晚安。","captions":["月亮拆开信笑了起来","信上只有两个字","晚安"],"bg":"#101F38","visual":{"query":"月牙和飞机并排对照，寄信成功","follow":"飞机"},
+     "stage":{"heading":"信到了","parts":[{"use":"月牙","label":"月亮笑了","motion":{"type":"pulse","cue":[1,1]}},{"use":"飞机","at":0,"label":"晚安"}]}}
+  ]
+}

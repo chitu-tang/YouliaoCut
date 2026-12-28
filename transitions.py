@@ -133,7 +133,7 @@ def review(movie, info, out):
                 kind = scene["transition"]["type"] if frames else "cut"
                 number = scene["number"]
                 y = 14 + 322 * row
-                labels = [f"{number-1:02}  出镜", f"{TYPES[kind]}  {frames} 帧", f"{number:02}  入镜"]
+                labels = [f"{number-1:02}  出镜", f"{TYPES.get(kind,'跟随物件')}  {frames} 帧", f"{number:02}  入镜"]
                 for col, k in enumerate(_positions(scene, fps)):
                     x = 14 + 496 * col
                     page.paste(thumbs[k], (x, y))

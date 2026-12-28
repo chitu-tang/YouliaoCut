@@ -9,11 +9,12 @@ import re
 from PIL import Image, ImageDraw
 
 import art
+import motion
 
 
 COLORS = dict(gold=art.GOLD, mint=art.MINT, coral=art.CORAL, white='#FFFFFF',
               cream=art.CREAM, ink=art.INK, pale=art.PALE, out=art.OUT)
-COMMON = set('op x y at until off dx dy turn spin scale grow flip ease'.split())
+COMMON = set('op x y at until off dx dy turn spin scale grow flip ease motion'.split())
 PAINT = {'fill', 'stroke', 'width'}
 SHAPES = {
     'circle': {'r'}, 'rect': {'w', 'h', 'round'}, 'ellipse': {'w', 'h'},
@@ -109,6 +110,9 @@ def expand(data):
     if isinstance(data.get('scenes'), list):
         out['scenes'] = [dict(s, draw=resolve(s['draw']))
                          if isinstance(s, dict) and 'draw' in s else s for s in data['scenes']]
+        for number, scene in enumerate(out['scenes'], 1):
+            if isinstance(scene, dict) and ('text' in scene or 'captions' in scene):
+                motion.bind(dict(scene, number=number))
     return out
 
 
@@ -154,11 +158,12 @@ def validate(scene):
                 elif field == 'flip':
                     if type(val) is not bool:
                         raise ValueError(f'{loc}.flip 须为 true 或 false')
-                elif field not in ('op', 'children', 'points', 'text'):
+                elif field not in ('op', 'children', 'points', 'text', 'motion'):
                     _number(val, field)
             if item.get('at', 0) >= min(item.get('until', 1), item.get('off', 2)):
                 raise ValueError(f'{loc} 需要 at 小于 until 和 off')
             scale = maxscale * item.get('scale', 1) * max(1, item.get('grow', 1))
+            scale *= motion.validate(item, loc)
             if scale > 8:
                 raise ValueError(f'{loc} 组合缩放不可超过 8 倍')
             if op == 'group':
@@ -260,27 +265,24 @@ def _letter(d, node, center, scale):
            stroke_width=0 if tag else width,stroke_fill=stroke)
 
 
-def _paint(d, nodes, p, origin=0j, direction=1+0j, reflected=False):
+def _paint(d, nodes, p, origin=0j, direction=1+0j, reflected=False, *, poses=None):
     # A complex coefficient encodes rotation and uniform scale. Horizontal
     # reflection is -conjugation in the child's local coordinates.
     for node in nodes:
-        at = node.get('at', 0)
-        if p < at or p >= node.get('off', 2):
+        if not motion.visible(node, p):
             continue
-        u = min(1, (p-at)/(node.get('until', 1)-at))
-        if node.get('ease') != 'linear':
-            u = art.ease(u)
-        pos = complex(node.get('x', 0)+node.get('dx', 0)*u,
-                      node.get('y', 0)+node.get('dy', 0)*u)
+        x, y, scale, turn = motion.pose(node, p)
+        pos = complex(x, y)
         center = origin + direction * (-pos.conjugate() if reflected else pos)
-        scale = node.get('scale', 1)*(1+(node.get('grow',1)-1)*u)
-        angle = math.radians(node.get('turn', 0) + node.get('spin', 0)*u)
+        angle = math.radians(turn)
         factor = direction * cmath.rect(scale, -angle if reflected else angle)
         flip = reflected ^ node.get('flip', False)
+        if poses and id(node) in poses:
+            center, factor, flip = poses[id(node)]
         z = abs(factor)
         op = node['op']
         if op == 'group':
-            _paint(d, node['children'], p, center, factor, flip)
+            _paint(d, node['children'], p, center, factor, flip, poses=poses)
             continue
         if op in ('text', 'tag'):
             _letter(d, node, center, z)
@@ -296,6 +298,10 @@ def _paint(d, nodes, p, origin=0j, direction=1+0j, reflected=False):
                 d.ellipse((x-r,y-r,x+r,y+r),fill,edge,width)
             continue
         pts = [center+factor*(-q.conjugate() if flip else q) for q in _path(node)]
+        if node.get('motion', {}).get('type') == 'trace':
+            pts = motion.trace(pts, motion.progress(node, p))
+            if not pts:
+                continue
         coords = [_xy(q) for q in pts]
         if not line and fill:
             d.polygon(coords,fill)
@@ -307,10 +313,10 @@ def _paint(d, nodes, p, origin=0j, direction=1+0j, reflected=False):
                 _arrow(d,pts,edge,width)
 
 
-def render(scene, t, p):
+def render(scene, t, p, *, poses=None):
     """Render one frame before the title bug and captions. t in seconds; p in [0,1]."""
     validate(scene)
     image = (Image.new('RGB',(art.W, art.H),_color(scene['bg'])) if 'bg' in scene
              else art.skyframe(t,scene.get('palette',0)))
-    _paint(ImageDraw.Draw(image), scene['draw'], p)
+    _paint(ImageDraw.Draw(image), scene['draw'], p, poses=poses)
     return image

@@ -7,6 +7,7 @@ import math
 from pathlib import Path
 
 import components
+import bridge
 import transitions
 
 EXTRA = {
@@ -21,12 +22,12 @@ EXTRA = {
     'zoom': '推近 放大 拉近 聚焦 特写 局部 镜头 细节 观察',
     'steps': '顺序 顺次 先后 节点 分步 第一步 流程 步骤 路线 沿着 依次 时间线',
 }
-LABEL = {'cut':'直切','dissolve':'叠化','iris':'圆形揭幕','wipe':'擦除',
+LABEL = {'carry':'跟随物件','cut':'直切','dissolve':'叠化','iris':'圆形揭幕','wipe':'擦除',
          'push_left':'向左推','push_right':'向右推'}
 ROLES = {'fact':('study','ratio'), 'question':('question',),
          'example':('dialogue','zoom'), 'view':('compare','ending','cause')}
 SLOTS = ('picture','left','right')
-KEYS = {'query','params','pick','reason','motif','anchor','flow'}
+KEYS = {'query','params','pick','reason','motif','anchor','flow','follow'}
 
 
 def _short(value, name, limit=120):
@@ -108,7 +109,7 @@ def _join(previous, current, manual):
     return cut,'内容已换，直接切入'
 
 
-def _shot(scene, index, total, rows):
+def _shot(scene, index, total, rows, symbols):
     v = scene['visual']
     if not isinstance(v,dict) or set(v)-KEYS:
         raise ValueError('请检查 visual 字段，见 VISUAL.md')
@@ -130,6 +131,14 @@ def _shot(scene, index, total, rows):
     flow = v.get('flow','auto')
     if flow not in ('auto','forward','return','focus','beat','reflect'):
         raise ValueError('不支持的 visual.flow')
+    composition = None
+    if 'stage' in scene:
+        import stage
+        if 'draw' in scene or 'params' in v or pick!='auto':
+            raise ValueError('stage 独占本镜构图。不要再填 draw、visual.params 或手选组件')
+        assembled,composition=stage.compose(scene['stage'], query, symbols)
+        scene=dict(scene,draw=assembled)
+        del scene['stage']
     original = 'draw' in scene
     if original and (params or pick not in ('auto','original')):
         raise ValueError('独立 draw 与组件不能同时占满画布，局部绘图请放进 picture、left 或 right')
@@ -140,7 +149,10 @@ def _shot(scene, index, total, rows):
                       params=None if original else params)
     s = dict(scene,kind='diagram')
     s.pop('visual')
-    if original:
+    if composition:
+        key = 'stage'
+        why = composition['reason']+('。'+reason if reason else '')
+    elif original:
         key = 'original'
         why = reason or '保留本镜按题意绘制的完整构图与运动'
     else:
@@ -164,10 +176,12 @@ def _shot(scene, index, total, rows):
     for r in top:
         r['selected'] = r['id']==key
         r['decision'] = why if r['selected'] else (r['blocked'] or (
-            '需要独立构图。'+why if original else '与本镜的动作、位置或节奏匹配较弱' if pick=='auto' else '手选了其他构图。'+why))
+            ('本镜采用组合。' if composition else '需要独立构图。')+why if original else '与本镜的动作、位置或节奏匹配较弱' if pick=='auto' else '手选了其他构图。'+why))
     row = dict(shot=index+1,query=query,pick=key,reason=why,motif=motif,anchor=anchor,flow=flow,
                mode='original' if original else 'auto' if pick=='auto' else 'manual',
                illustration=original or any(k in params for k in SLOTS),candidates=top)
+    if composition:
+        row.update(stage=composition,mode='stage',illustration=composition['illustration'])
     if 'transition' in scene:transitions.validate(scene,index)
     s['transition'],row['handoff'] = _join(previous,row,scene.get('transition'))
     row['transition'] = s['transition']
@@ -180,7 +194,9 @@ def design(data):
     if not isinstance(scenes,list):return data,[]
     use = data.get('visual_design',False)
     if type(use) is not bool:raise ValueError('visual_design 应为布尔值')
-    active = use or any(isinstance(s,dict) and 'visual' in s for s in scenes)
+    smart=data.get('orchestration',False)
+    if type(smart) is not bool:raise ValueError('orchestration 应为布尔值')
+    active = smart or use or any(isinstance(s,dict) and 'visual' in s for s in scenes)
     if active and not 1<=len(scenes)<=50:raise ValueError('自动视觉设计每期支持 1 至 50 镜')
     result, rows = [],[]
     for i,scene in enumerate(scenes):
@@ -188,9 +204,23 @@ def design(data):
             if active:raise ValueError(f'第 {i+1} 镜缺少分镜对象')
             continue
         try:
+            if 'stage' in scene and not smart:raise ValueError('stage 需要在根级开启 orchestration')
             if active:
                 if 'visual' not in scene:raise ValueError('请为每镜填写 visual.query，可保留原来的 draw')
-                scene,row = _shot(scene,i,len(scenes),rows)
+                manual='transition' in scene
+                opts=scene['visual']
+                scene,row = _shot(scene,i,len(scenes),rows,data.get('symbols',{}))
+                scene.pop('_pairs',None)
+                follow=opts.get('follow')
+                if 'follow' in opts and (not smart or not i or manual or
+                    (follow is not False and (not isinstance(follow,str) or not follow.strip()))):
+                    raise ValueError('follow 仅用于开启智能编排后的非首镜，填本期符号名或 false，勿同时强制转场')
+                if smart and i and not manual and (row['flow']=='auto' or follow):
+                    pairs=bridge.candidates(result[-1],scene,follow)
+                    if follow and not pairs:raise ValueError('指定跟随的符号需在相邻两镜中各用 use 放置一次')
+                    if pairs:
+                        scene['_pairs']=pairs
+                        row['follow_candidates']=[p['name'] for p in pairs]
                 rows.append(row)
                 result.append(scene)
             if 'transition' in scene:transitions.validate(scene,i)
@@ -198,6 +228,7 @@ def design(data):
     if not active:return data,[]
     new = dict(data,scenes=result)
     new.pop('visual_design',None)
+    new.pop('orchestration',None)
     return new,rows
 
 
@@ -239,6 +270,12 @@ def report(data, folder, info):
     if not rows:return {}
     notes = ['视觉手记','', '按画面和旁白检索。分数用于比较候选，不代表可信度。']
     for row,scene in zip(rows,info['scenes']):
+        if scene.get('bridge'):
+            b=scene['bridge']
+            row['bridge']=b
+            row['transition']=scene['transition']
+            row['handoff']=f"跟随“{b['name']}”的实际位置、大小和转角重绘。{b['frames']} 帧"
+        if 'bridge_note' in scene:row['handoff']+='。'+scene['bridge_note']
         t = row['transition']
         if scene['transition']!=t or scene['kind']!='diagram':
             raise RuntimeError('视觉计划与渲染时间线不符')
@@ -254,6 +291,9 @@ def report(data, folder, info):
                    original=sum(r['pick']=='original' for r in rows),
                    illustrated=sum(r['illustration'] for r in rows),
                    joins=dict(Counter(r['transition']['type'] for r in rows[1:])))
+    if data.get('orchestration'):
+        summary['compositions']=sum(r['pick']=='stage' for r in rows)
+        summary['bridges']=sum(bool(r.get('bridge')) for r in rows)
     (folder/'视觉手记.txt').write_text('\n'.join(notes)+'\n',encoding='utf-8')
     (folder/'visual.json').write_text(json.dumps(dict(summary=summary,shots=rows),ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     _contact_sheet(rows,folder,info['scenes'])

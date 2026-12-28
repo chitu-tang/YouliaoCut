@@ -14,6 +14,8 @@ import tempfile
 from PIL import Image, ImageDraw, ImageOps
 import art
 import diagram
+import motion
+import bridge
 import transitions
 from runtime_env import activate
 import reel
@@ -73,7 +75,7 @@ def movie_frames(path,scene,n,fps,preview=False):
         if proc.poll() is None:proc.terminate()
         proc.wait()
 
-def frames(scene,tm,cues,fps,base,custom,preview=False,*,incoming=None,tail=None):
+def frames(scene,tm,cues,fps,base,custom,preview=False,*,incoming=None,tail=None,prior=None):
     n=tm['end_frame']-tm['start_frame']
     ks=[int((n-1)*.7)] if preview else range(n)
     kind=scene['kind']
@@ -98,7 +100,10 @@ def frames(scene,tm,cues,fps,base,custom,preview=False,*,incoming=None,tail=None
                 video=movie_frames(local(base,scene['video']),scene,1,fps,True)
                 im=next(video)
         elif kind=='diagram':
-            im=diagram.render(scene,t,p)
+            if prior and scene.get('bridge') and j<scene['transition_frames']:
+                im=bridge.instant(prior[0],scene,j,n-1,fps,prior[1])
+            else:
+                im=diagram.render(scene,t,p)
         elif kind in ('bed','dog','kitchen'):
             im=Image.new('RGB',(1920,1080),art.INK)
             func,variant,seconds={'bed':(draw_bed,'light',8.2),'dog':(draw_dog,'door',9.0),'kitchen':(draw_kitchen,'sink',8.0)}[kind]
@@ -180,6 +185,9 @@ def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,
     env=quiet_times(wav)
     mixed=wav if mode=="silent" else foley.mix(wav,scenes,timeline,fps)
     cues=[captions(s,tm,env,fps) for s,tm in zip(scenes,timeline)]
+    for s,tm,cc in zip(scenes,timeline,cues):
+        if s['kind']=='diagram':motion.bind(s,tm,cc,fps)
+    bridge.resolve(scenes,timeline,fps)
     full=[row for section in cues for row in section]
     if not full or any(r['start']>=r['end'] for r in full) or any(a['end']>b['start'] for a,b in zip(full,full[1:])):
         raise ValueError('字幕时间异常，请检查文案长度、marks 与音源')
@@ -201,7 +209,7 @@ def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,
     cache.mkdir(exist_ok=True)
     parts=[]
     media_digests={}
-    signature=''.join(digest(Path(__file__).parent/n) for n in ('cut.py','art.py','plan.py','dog.py','bed.py','kitchen.py','reel.py','diagram.py','transitions.py'))+digest(art.TYPE)+version
+    signature=''.join(digest(Path(__file__).parent/n) for n in ('cut.py','art.py','plan.py','dog.py','bed.py','kitchen.py','reel.py','diagram.py','transitions.py','bridge.py','motion.py'))+digest(art.TYPE)+version
     with tempfile.TemporaryDirectory(dir=out) as tmp:
         scratch=Path(tmp)
         for i,(s,tm,cc) in enumerate(zip(scenes,timeline,cues)):
@@ -215,12 +223,15 @@ def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,
                 source=local(base,s[kind])
                 if source not in media_digests:media_digests[source]=digest(source)
                 key+=media_digests[source]
-            previous=None
-            if s['transition_frames']:
+            previous=prior=None
+            if s.get('bridge'):
+                prior=(scenes[i-1],timeline[i-1]['end_frame']-timeline[i-1]['start_frame']-1)
+                key+=json.dumps(prior,sort_keys=True)
+            elif s['transition_frames']:
                 previous=(cache/parts[-1]).with_suffix('.png')
                 key+=digest(previous)
             dst=cache/(hashlib.sha256(key.encode()).hexdigest()[:32]+'.mp4')
-            tail=dst.with_suffix('.png') if i+1<len(scenes) and scenes[i+1]['transition_frames'] else None
+            tail=dst.with_suffix('.png') if i+1<len(scenes) and scenes[i+1]['transition_frames'] and not scenes[i+1].get('bridge') else None
             ready=dst.exists() and (tail is None or tail.exists())
             print(f"{s['number']:02d}/{len(scenes)}   {kind}   "+('复用' if ready else '渲染'),flush=True)
             if not ready:
@@ -230,7 +241,7 @@ def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,
                     with Image.open(previous) as src:
                         incoming=src.convert('RGB')
                 png=scratch/'tail.png' if tail is not None else None
-                render_segment(seg,frames(s,tm,cc,fps,base,custom,incoming=incoming,tail=png),height,fps)
+                render_segment(seg,frames(s,tm,cc,fps,base,custom,incoming=incoming,tail=png,prior=prior),height,fps)
                 if png is not None:png.replace(tail)
                 seg.replace(dst)
             parts.append(dst.name)

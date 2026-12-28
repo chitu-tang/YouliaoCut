@@ -2,6 +2,15 @@
 
 请先[安装](INSTALL.md)。在解压后的文件夹里执行 `sh youliao --quick` 可复刻蜡烛样片。有 `story.json` 时优先用它。也可以执行 `sh youliao --quick --plan examples/diagram.json` 试做剪纸示例。以上入口会把 MP4 和同名工程目录放进 videos。下文介绍自选模型及常规命令。
 
+## v0.6 智能编排
+
+```sh
+sh youliao --check --plan examples/flight.json
+sh youliao --quick --plan examples/flight.json
+```
+
+组合和跟随需要在根级同时启用 visual_design 和 orchestration。每镜用 stage、draw 或 visual.params 三者之一。检查阶段只有候选，配音后以 orchestration.json 和 build/timeline.json 为准。计数单位是动作节点，含组合生成的文字与连线动画。详情见 [组合](STAGE.md)、[动作](ACTIONS.md)、[跟随](TRANSITIONS.md)。
+
 ## v0.5 本机自绘组件库
 
 ```sh

@@ -36,6 +36,9 @@ def brief(topic):
 把可重复使用的原创通用道具画成以原点为中心的 symbols，镜头用 use 放置、缩放和移动。每个可收录的图形都在根级 library 登记，如 {{"伞":{{"query":"雨伞","tags":["umbrella"]}}}}。每个键都要在 symbols 提供本期画法。程序会优先使用本地匹配结果，没有就采用本期画法。只登记你本次原创、没有文字和隐私的完整通用物件。名称和别名 1 至 24 个中英文字符，同义称呼可省略。不登记整幕和标题。
 至少 2 镜 kind 为 diagram，根据新题材从几何图元开始画具体物体，用运动、标注或颜色展示推导。不要只罗列文字。全部镜头 kind 为 diagram，每镜写 visual.query，描述可见对象和动作。独立绘图时用同级的 draw 并给 visual.reason，不放 params。组件镜头只填 visual.params，不填 draw。两镜以上原创绘图，用全画幅 draw 或组件局部插画。支持的组件示例如下，将内容换成本题，自动检索会按动作及参数匹配。
 {component_examples()}每镜可加 emphasis 字符串数组和手切 captions 数组，必须与原文一致。不要输出任何音视频文件路径。
+新稿加根级 orchestration:true。多件协作、主次对照可用 scene.stage 代替本镜 draw 与 visual.params。把同一主体从一镜带到下一镜时复用一个 use 名，每镜一次，保留首尾可见，程序自动计算过渡。根据节奏选用 motion 物件动作。
+{(ROOT/'STAGE.md').read_text(encoding='utf-8')}
+{(ROOT/'ACTIONS.md').read_text(encoding='utf-8')}
 图形规范如下
 {(ROOT/'DRAW.md').read_text(encoding='utf-8')}
 用户选题的 JSON 字符串为 {json.dumps(topic,ensure_ascii=False)}。请立即输出 JSON，不附加解释。"""
@@ -126,9 +129,15 @@ def unpack(raw, *, legacy=False, memory=None):
     def has_shape(items):
         return any((has_shape(e['children']) if e['op']=='group' else e['op'] not in ('tag','text')) for e in items)
     count=0
-    for s, raw_scene in zip(planned,original['scenes']):
+    stage_rows=None
+    for i,(s, raw_scene) in enumerate(zip(planned,original['scenes'])):
         if s['kind']!='diagram':continue
-        if 'draw' in raw_scene:
+        if 'stage' in raw_scene:
+            if stage_rows is None:
+                import visual
+                stage_rows=visual.design(original)[1]
+            count+=int(stage_rows[i]['illustration'])
+        elif 'draw' in raw_scene:
             count+=int(has_shape(s['draw']))
         else:
             # Count the user's own drawing, never the decorative shapes of a template.

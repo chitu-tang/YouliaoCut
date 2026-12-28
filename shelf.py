@@ -78,6 +78,8 @@ def _validate(nodes):
         for node in items:
             if not isinstance(node, dict) or node.get('op') in ('text', 'tag', 'use'):
                 raise ValueError('组件请用已展开的纯图形，不保存文字、标签或外部引用')
+            if 'motion' in node:
+                raise ValueError('镜头动作 motion 请放在 use 上，组件只保存独立原画')
             if node.get('op') == 'group':
                 walk(node.get('children'), depth+1)
 
