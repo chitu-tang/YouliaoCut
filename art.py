@@ -249,8 +249,8 @@ def caption_img(txt,key,step):
             xx+=font(f).getlength(v)
     return box
 def overlay(im,s,cues,now):
-    if s['channel']:
-        tag=logo(s['channel'][:22])
+    if s.get('channel'):
+        tag=logo(s['channel'])
         im.paste(tag,(65,54),tag)
     for row in cues:
         if row['start']<=now<row['end']:

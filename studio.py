@@ -15,13 +15,15 @@ import wave
 
 from PIL import Image, ImageDraw
 import art
+import branding
 import cut
 import diagram
 import director
 import editorial
 import plan
+import visual
 
-VERSION='0.3.0'
+VERSION='0.4.0'
 ROOT=Path(__file__).resolve().parent
 
 
@@ -84,6 +86,7 @@ def build(topic,data,out,mode='auto',height=1080,preview=False,voice=None):
     """Create a new episode. Publish its directory atomically only after verification."""
     out=Path(out).resolve()
     if out.exists():raise FileExistsError(f'目录已存在，请另选输出名称以保留原版 {out}')
+    data=branding.resolve(data)
     out.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out.parent,prefix='.youliao-') as scratch:
         folder=Path(scratch)/'episode'
@@ -100,11 +103,13 @@ def build(topic,data,out,mode='auto',height=1080,preview=False,voice=None):
         sheets(pictures,folder)
         media=folder/'build'
         info=cut.run(folder/'project.json',media,height=height,mode=mode,preview=preview,voice=voice)
+        selection=visual.report(data,folder,info)
         if not preview:
             result=verify(media,info)
             result['editorial']=review
+            if selection:result['visual']=selection
             write_json(folder/'check.json',result)
-            print(f"音画技术检查通过。{result['diagrams']} 个自绘镜头，{result['captions']} 条字幕，{result['seconds']} 秒。")
+            print(f"音画技术检查通过。{result['diagrams']} 个图解镜头，{result['captions']} 条字幕，{result['seconds']} 秒。")
         if out.exists():raise FileExistsError(f'目标已存在 {out}')
         folder.rename(out)
     return out
@@ -142,6 +147,9 @@ def arguments(argv):
     p.add_argument('--ai',choices=['ollama','codex'],help='已配置的本机 Ollama 或明确选用的 Codex CLI')
     p.add_argument('--model',help='本地 Ollama 模型名')
     p.add_argument('--plan',type=Path,help='当前 AI 助手按 SKILL.md 写出的 JSON，- 表示标准输入')
+    names=p.add_mutually_exclusive_group()
+    names.add_argument('--channel',metavar='名字',help='本期在封面和正片上署名，最多 22 个字符')
+    names.add_argument('--no-channel',action='store_const',dest='channel',const='',help='本期隐藏所有栏目署名')
     p.add_argument('--quick',action='store_true',help='一键出片。读取 --plan、当前目录的 story.json 或随包蜡烛示例，保存到 videos')
     p.add_argument('--legacy',action='store_true',help='仅为早期无编导记录的旧 --plan 工程启用兼容模式')
     p.add_argument('--check',action='store_true',help='仅检查 --plan 给出的图形、字幕及项目')
@@ -189,8 +197,13 @@ def main(argv=None):
             if not engine:
                 raise ValueError('尚未选择编导。把这个文件夹和选题交给 AI 助手读 SKILL.md，或加 --model 已安装的本地模型名，或明确选择 --ai codex。')
             data=director.direct(args.topic,engine,args.model)
+        if args.channel is not None or args.check:
+            data=branding.resolve(data,args.channel)
         print(editorial.summary(editorial.check(data, required=not args.legacy)),flush=True)
         if args.check:
+            _,rows=visual.design(data)
+            for row in rows:
+                print(f"{row['shot']:02}  {row['pick']}  {row['transition']['type']}  {row['reason']}")
             print('分镜数据、绘图指令及字幕文本通过静态检查。')
             return 0
         out=args.output or Path('episodes')/datetime.now().strftime('%Y%m%d-%H%M%S-%f')

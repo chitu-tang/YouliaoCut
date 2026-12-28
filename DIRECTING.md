@@ -26,7 +26,7 @@
 
 ## 写入同一个分镜 JSON
 
-保留标题 title、栏目 channel、scenes、可选 symbols 和 cover_draw。图形字段见 [DRAW.md](DRAW.md)。在根对象中添加 `editorial`，格式如下。示意文字必须换为本期真实内容。
+保留标题 title、scenes、可选 symbols 和 cover_draw。用户没有提署名时省略 channel，不猜栏目名。新稿加入 visual_design 和各镜 visual，见 [视觉设计](VISUAL.md)。图形字段见 [DRAW.md](DRAW.md)。在根对象中添加 `editorial`，格式如下。示意文字必须换为本期真实内容。
 
 ```json
 {

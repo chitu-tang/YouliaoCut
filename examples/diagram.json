@@ -1,6 +1,5 @@
 {
   "title": "剪一刀，周长多了多少？",
-  "channel": "纸上小实验",
   "fps": 24,
   "editorial": {"mode": "math", "topic": "正方形沿中线一剪，周长之和增加多少？", "question": "剪一刀，周长多了多少？", "audience": "初学几何的人", "premise": "边长八厘米，沿平行于一边的中线剪开。", "angle": "看新出现的两条边。", "counterpoint": "分别求两个长方形的周长也能算出。", "discarded": "不讨论斜切或材料损耗。", "voice": "边操作边算"},
   "math_checks": [{"scene": 2, "expression": "2*8", "template": "原来的四条边都还在。切口两侧，各多了八厘米，加起来正好多了{n}厘米。"}],

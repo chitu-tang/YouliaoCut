@@ -7,6 +7,7 @@ import re
 import wave
 from array import array
 import sys
+import branding
 
 KINDS = {
     'chat': ('发来', '消息', '微信', '问我', '朋友说', '回复', '对话', 'message'),
@@ -64,7 +65,7 @@ def project(path):
     if not isinstance(data,dict) or not isinstance(data.get('scenes'),list) or not data['scenes']:
         raise ValueError('缺少有效的 scenes 或稿件内容为空')
     data.setdefault('title',path.stem)
-    data.setdefault('channel','我的频道')
+    data=branding.resolve(data)
     data.setdefault('fps',24)
     if data['fps'] not in (24,25,30) or not isinstance(data['fps'],int):
         raise ValueError('fps 仅支持整数 24、25 或 30')
@@ -118,7 +119,7 @@ def plan(data,extras=()):
         parts=split_lines(s['text'],13)
         s.setdefault('heading', next(iter(parts),s['text']).strip(PUNCT))
         s.setdefault('sub','')
-        s.setdefault('channel',data['channel'])
+        s.setdefault('channel',data.get('channel',''))
         out.append(s)
     return out
 

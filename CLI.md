@@ -2,7 +2,17 @@
 
 请先[安装](INSTALL.md)。在解压后的文件夹里执行 `sh youliao --quick` 可复刻蜡烛样片。有 `story.json` 时优先用它。也可以执行 `sh youliao --quick --plan examples/diagram.json` 试做剪纸示例。以上入口会把 MP4 和同名工程目录放进 videos。下文介绍自选模型及常规命令。
 
-## v0.3 新题与旧工程
+## v0.4 自动视觉设计与署名
+
+```sh
+sh youliao --check --plan examples/visual.json
+sh youliao --quick --plan examples/visual.json --no-channel
+sh youliao --quick --plan examples/visual.json --channel "小满的放映室"
+```
+
+默认新题按 [视觉手册](VISUAL.md) 为每镜描述要看的对象和动作，程序会查找可用组件，生成画面和接缝。你可以看 [完整示例](examples/visual.json) 或 [设置常用名](BRANDING.md)。输出的 visual.json、视觉手记、candidates 图片和 build 里的 transitions 图片分别记录选择和实际渲染帧。原有 0.3 稿件不启用 visual 时照原样播放。仅重放旧稿也能用上面两个署名开关。
+
+## 新题与旧工程
 
 真实世界的问题请让助手按 [Skill](SKILL.md) 读原文、检查前提，再写自含分镜。用 `sh youliao --check --plan drafts/001/draft.json` 在本地验证，运行 `sh youliao --quick --plan drafts/001/draft.json` 合成。默认要求提供编导记录。输出含编导手记.txt、audit.json、sources.txt 及保留出处和镜头关系的 project.json。每次重新合成都不自动访问原文。
 

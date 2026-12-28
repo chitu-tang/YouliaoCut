@@ -1,0 +1,55 @@
+{
+  "title": "月亮的回信",
+  "visual_design": true,
+  "editorial": {
+    "mode": "story",
+    "topic": "写个关于纸船和月亮的睡前小故事",
+    "question": "月亮怎么回信？",
+    "audience": "喜欢听睡前故事的小朋友",
+    "premise": "一个孩子想给月亮寄信。这是一个想象故事。",
+    "angle": "水里的倒影刚好停进船舱。",
+    "counterpoint": "从月亮的角度想一想，它也许不会写字。",
+    "discarded": "让小船自己带回答案，删掉解释寓意的旁白。",
+    "voice": "轻声慢讲，留一点悬念。"
+  },
+  "symbols": {
+    "船": [
+      {"op":"poly","points":[[-153,-17],[152,-17],[83,60],[-81,60]],"fill":"coral"},
+      {"op":"poly","points":[[-73,-10],[0,-107],[78,-10]],"fill":"cream","stroke":"ink","width":5},
+      {"op":"poly","points":[[-156,-18],[-50,48],[152,-18],[80,62],[-83,62]],"fill":"#BC4947"},
+      {"op":"line","points":[[-151,-15],[-45,42],[147,-15]],"stroke":"gold","width":8}
+    ]
+  },
+  "scenes": [
+    {
+      "role":"question","text":"给月亮寄信，邮票贴在哪儿呢？",
+      "visual":{"query":"开场提问，月亮上浮出小船","motif":"船","anchor":[1390,465],
+        "params":{"heading":"给月亮寄信","sub":"邮票贴在哪儿？","picture":[{"op":"use","name":"船","turn":-8,"spin":14}]}}
+    },
+    {
+      "role":"example","text":"小满把信折成一只小船，放进院子里的水盆。",
+      "visual":{"query":"一只纸船从岸边滑进水盆，水纹荡开","motif":"船","anchor":[973,486],
+                "reason":"纸船横跨水面的运动需要整幅画布。"},
+      "draw":[
+        {"op":"ellipse","x":960,"y":526,"w":1550,"h":516,"fill":"#294B72","stroke":"mint","width":16},
+        {"op":"ellipse","x":960,"y":531,"w":518,"h":93,"stroke":"pale","width":5,"scale":0.8,"grow":1.5,"at":0.35},
+        {"op":"ellipse","x":960,"y":531,"w":750,"h":146,"stroke":"pale","width":4,"scale":0.8,"grow":1.6,"at":0.36},
+        {"op":"use","name":"船","x":449,"y":343,"dx":524,"dy":143,"turn":-21,"spin":21,"scale":1.85,"until":0.62}
+      ]
+    },
+    {
+      "role":"example","text":"小船绕着盆沿走了一圈，又回到了小满手边。",
+      "visual":{"query":"用三个节点依次画出航行路线","params":{"heading":"小船的航线","items":["离开手心","绕过盆沿","回到手边"]}}
+    },
+    {
+      "role":"example","text":"咦，空空的船舱里，怎么多了一轮小月亮？",
+      "visual":{"query":"放大船舱的局部细节，露出倒影","motif":"船",
+        "params":{"heading":"船里多了什么？","picture":[{"op":"use","name":"船"},{"op":"circle","x":83,"y":-48,"r":37,"fill":"gold","scale":0.1,"grow":7,"at":0.34,"until":0.65}]}}
+    },
+    {
+      "role":"view","text":"原来，月亮寄来了一封圆圆的回信。",
+      "visual":{"query":"片尾回扣来信，一轮金月缓缓落定","motif":"月亮",
+        "params":{"heading":"月亮的回信","sub":"圆圆的，亮亮的","picture":[{"op":"circle","x":0,"y":-56,"r":105,"dy":56,"fill":"gold"},{"op":"circle","x":-41,"y":-81,"r":22,"dy":56,"fill":"cream"}]}}
+    }
+  ]
+}

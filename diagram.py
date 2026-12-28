@@ -64,6 +64,8 @@ def expand(data):
     """Resolve local symbol references with hard budgets before any raster work."""
     if not isinstance(data, dict):
         raise ValueError('工程应为 JSON 对象')
+    import visual
+    data, _ = visual.design(data)
     out = dict(data)
     symbols = out.pop('symbols', {})
     if not isinstance(symbols, dict) or len(symbols) > 64:

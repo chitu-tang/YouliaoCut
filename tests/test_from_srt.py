@@ -51,7 +51,8 @@ class ImportTest(unittest.TestCase):
         for fps in (24, 25, 30):
             p = self.project(fps=fps)
             scenes = p["scenes"]
-            self.assertEqual((p["title"], p["track"], p["channel"]), ("雨", "素材/test.wav", "我的频道"))
+            self.assertEqual((p["title"], p["track"]), ("雨", "素材/test.wav"))
+            self.assertNotIn("channel", p)
             self.assertEqual([s["text"] for s in scenes], ["雨停了。", "远处的 灯亮了。", "风也小了。"])
             self.assertEqual(scenes[0]["start"], .105)
             self.assertEqual(scenes[-1]["end"], 3.603)

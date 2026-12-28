@@ -14,6 +14,7 @@ import tempfile
 from PIL import Image, ImageDraw, ImageOps
 import art
 import diagram
+import transitions
 from runtime_env import activate
 import reel
 import foley
@@ -72,7 +73,7 @@ def movie_frames(path,scene,n,fps,preview=False):
         if proc.poll() is None:proc.terminate()
         proc.wait()
 
-def frames(scene,tm,cues,fps,base,custom,preview=False):
+def frames(scene,tm,cues,fps,base,custom,preview=False,*,incoming=None,tail=None):
     n=tm['end_frame']-tm['start_frame']
     ks=[int((n-1)*.7)] if preview else range(n)
     kind=scene['kind']
@@ -116,8 +117,14 @@ def frames(scene,tm,cues,fps,base,custom,preview=False):
             im.paste(pic,((1920-pic.width)//2,((1080 if scene.get('fit')=='crop' else 934)-pic.height)//2),pic)
         else:
             im=art.vector(art.skyframe(t,scene.get('palette',0)),scene,t,p)
-        im=art.overlay(im,scene,cues,(tm['start_frame']+j)/fps)
         fade=scene.get('fade_out',0)
+        # Hold the outgoing image *before* captions and channel art are burned in.
+        # The supplied tail is only needed when the following shot blends in.
+        if tail is not None and j==n-1:
+            (Image.new('RGB',im.size,art.OUT) if fade>0 else im).save(tail,compress_level=1)
+        if incoming is not None and j<scene['transition_frames']:
+            im=transitions.blend(incoming,im,scene['transition'],(j+1)/scene['transition_frames'])
+        im=art.overlay(im,scene,cues,(tm['start_frame']+j)/fps)
         if fade>0 and (n-1-j)/fps<fade:
             im=Image.blend(Image.new('RGB',im.size,art.OUT),im,art.ease((n-1-j)/fps/fade))
         yield im
@@ -158,6 +165,8 @@ def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,
     data=project(path)
     scenes=plan(data,custom)
     fps=data['fps']
+    for i,s in enumerate(scenes):
+        transitions.validate(s,i)
     if height not in (720,1080):raise ValueError('height 需为 720 或 1080')
     for app in ['ffmpeg','ffprobe']:
         if not shutil.which(app):raise RuntimeError('请先安装包含 ffprobe 及 libx264 的 FFmpeg')
@@ -166,6 +175,8 @@ def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,
         if val and local(base,val).is_relative_to(out):raise ValueError('输出目录与源素材冲突')
     out.mkdir(parents=True,exist_ok=True)
     timeline,wav=prepare(scenes,base,out,fps,mode,voice,data.get('track'))
+    for s,tm in zip(scenes,timeline):
+        s['transition_frames']=transitions.count(s,fps,tm['end_frame']-tm['start_frame'])
     env=quiet_times(wav)
     mixed=wav if mode=="silent" else foley.mix(wav,scenes,timeline,fps)
     cues=[captions(s,tm,env,fps) for s,tm in zip(scenes,timeline)]
@@ -190,10 +201,10 @@ def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,
     cache.mkdir(exist_ok=True)
     parts=[]
     media_digests={}
-    signature=''.join(digest(Path(__file__).parent/n) for n in ('cut.py','art.py','plan.py','dog.py','bed.py','kitchen.py','reel.py','diagram.py'))+digest(art.TYPE)+version
+    signature=''.join(digest(Path(__file__).parent/n) for n in ('cut.py','art.py','plan.py','dog.py','bed.py','kitchen.py','reel.py','diagram.py','transitions.py'))+digest(art.TYPE)+version
     with tempfile.TemporaryDirectory(dir=out) as tmp:
         scratch=Path(tmp)
-        for s,tm,cc in zip(scenes,timeline,cues):
+        for i,(s,tm,cc) in enumerate(zip(scenes,timeline,cues)):
             kind=s['kind']
             frame=next(frames(s,tm,cc,fps,base,custom,True))
             a=int(tm['start_frame']/fps)
@@ -204,11 +215,23 @@ def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,
                 source=local(base,s[kind])
                 if source not in media_digests:media_digests[source]=digest(source)
                 key+=media_digests[source]
+            previous=None
+            if s['transition_frames']:
+                previous=(cache/parts[-1]).with_suffix('.png')
+                key+=digest(previous)
             dst=cache/(hashlib.sha256(key.encode()).hexdigest()[:32]+'.mp4')
-            print(f"{s['number']:02d}/{len(scenes)}   {kind}   "+('复用' if dst.exists() else '渲染'),flush=True)
-            if not dst.exists():
+            tail=dst.with_suffix('.png') if i+1<len(scenes) and scenes[i+1]['transition_frames'] else None
+            ready=dst.exists() and (tail is None or tail.exists())
+            print(f"{s['number']:02d}/{len(scenes)}   {kind}   "+('复用' if ready else '渲染'),flush=True)
+            if not ready:
                 seg=scratch/'segment.mp4'
-                render_segment(seg,frames(s,tm,cc,fps,base,custom),height,fps)
+                incoming=None
+                if previous is not None:
+                    with Image.open(previous) as src:
+                        incoming=src.convert('RGB')
+                png=scratch/'tail.png' if tail is not None else None
+                render_segment(seg,frames(s,tm,cc,fps,base,custom,incoming=incoming,tail=png),height,fps)
+                if png is not None:png.replace(tail)
                 seg.replace(dst)
             parts.append(dst.name)
         preview_sheet(samples,out)
@@ -228,6 +251,7 @@ def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,
             video,audio=result['streams'][:2]
             if int(video['nb_frames'])!=info['frames'] or abs(float(audio['duration'])-info['frames']/fps)>.035:
                 raise RuntimeError('复核总帧数或音画时长未通过')
+            transitions.review(film,info,out)
             film.replace(out/'film.mp4')
     print(f"{'预览' if preview else '成片'}  {info['frames']/fps:.2f} 秒，{len(full)} 条字幕  →  {out}")
     return info

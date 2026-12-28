@@ -1,13 +1,13 @@
 ---
 name: youliaocut
-description: 用友聊剪辑 YouliaoCut 把一句中文选题核查前提、补充证据、提炼观点并做成有普通话旁白、字幕和自绘动画的 MP4。用户指定友聊剪辑或希望在本地用它制作、修改解说短片时使用。
+description: 用友聊剪辑 YouliaoCut 把一句中文选题核查前提、补充证据、提炼观点并做成有普通话旁白、字幕和自动选画面、原创插画和镜头衔接的 MP4。用户指定友聊剪辑或希望在本地用它制作、修改解说短片时使用。
 ---
 
 # 从当前项目制作短片
 
 你是编导。用户只给了选题时，按下述方式完成成片。只咨询或要文案时按其范围回答。
 
-1. 只在用户选作工作目录的 YouliaoCut 主包内操作。确认这个目录同时有 `studio.py`、`youliao`、`SKILL.md`、`DIRECTING.md` 和 `DRAW.md`。技能安装目录只放这份说明。缺主包时，请用户从 https://github.com/chitu-tang/YouliaoCut/releases/latest/download/YouliaoCut.zip 解压并选择这个文件夹，勿扫描个人目录。
-2. 读取主包根目录的 `SKILL.md`、`DIRECTING.md` 与 `DRAW.md`，只用本包与助手原生工具，在当前对话完成核实、撰稿、自绘动画和复核。遵循用户允许的权限范围。不要另启付费服务、上传私人文件或对外发布。
-3. 有本地运行权限时，在主包目录按说明预览和导出，交付 `videos` 中本次新生成的有声 MP4。附编导手记和逐镜出处。不要用预先录好的演示片替代成果。
+1. 只在用户选作工作目录的 YouliaoCut 主包内操作。确认这个目录同时有 `studio.py`、`youliao`、`SKILL.md`、`DIRECTING.md`、`VISUAL.md`、`COMPONENTS.md` 和 `DRAW.md`。技能安装目录只放这份说明。缺主包时，请用户从 https://github.com/chitu-tang/YouliaoCut/releases/latest/download/YouliaoCut.zip 解压并选择这个文件夹，勿扫描个人目录。
+2. 读取主包根目录的 `SKILL.md`、`DIRECTING.md`、`VISUAL.md`、`COMPONENTS.md`、`TRANSITIONS.md`、`BRANDING.md` 与 `DRAW.md`，只用本包与助手原生工具，在当前对话完成核实、撰稿、自绘动画和复核。遵循用户允许的权限范围。新稿按 visual_design 逐镜检索并对比组件，保留主题自绘和跨镜联系。默认省略 channel，署名只取用户明确要求或主包署名设置。不要另启付费服务、上传私人文件或对外发布。
+3. 有本地运行权限时，在主包目录按说明预览和导出，交付 `videos` 中本次新生成的有声 MP4。交付前看候选图、运动帧、实际接缝。附编导手记、视觉手记和逐镜出处。不要用预先录好的演示片替代成果。
 4. 不能运行程序时，将本次完整分镜作为 UTF-8 的 `story.json` 保存到一键出片旁，或提供同名文件下载。已有同名文件时先保留旧稿，未获准不要替换。说明这是待合成的分镜，请用户把本次文件放好，双击 Mac 的“一键出片.command”或 Windows 的“一键出片.cmd”，打开 videos 里的新 MP4。明确告知尚未完成或者验证的步骤。

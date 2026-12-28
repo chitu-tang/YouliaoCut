@@ -51,7 +51,7 @@ def _download(name):
         work = Path(tmp) / name
         for attempt, suffix in enumerate(("", "?download=true", "")):
             try:
-                req = urllib.request.Request(BASE + name + suffix, headers={"User-Agent": "YouliaoCut/0.3"})
+                req = urllib.request.Request(BASE + name + suffix, headers={"User-Agent": "YouliaoCut/0.4"})
                 with urllib.request.urlopen(req, timeout=45) as src, work.open("wb") as out:
                     if not src.geturl().startswith("https://"):
                         raise RuntimeError("下载须使用 HTTPS")

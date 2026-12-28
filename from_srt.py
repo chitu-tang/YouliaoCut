@@ -103,7 +103,7 @@ def build_project(captions, media, output, *, title=None, video=False, max_gap=N
         # 整帧切点到下一条字幕之间的余量归入下一段，保留原声的连续性。
         source_start = source_end + (gap - kept)
 
-    return dict(title=title or path.stem, channel="我的频道", fps=fps, track=track, scenes=scenes)
+    return dict(title=title or path.stem, fps=fps, track=track, scenes=scenes)
 
 
 def main(argv=None):

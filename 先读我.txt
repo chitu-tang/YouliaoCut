@@ -17,5 +17,9 @@
 助手不能运行程序时，让它交付 story.json，放在“一键出片”旁边再双击。
 已有的同名分镜请先另存。没有 story.json 时双击会重新制作蜡烛样片。
 
+默认不署名。想长期显示名字，双击「署名.txt」，只写一行名字并保存。
+单期也可以说「这期署名小满的放映室」或者「这期不署名」。
+双击「视觉组件库.html」可以离线看十种动效。成片的同名文件夹内有视觉手记。
+
 完整说明 https://github.com/chitu-tang/YouliaoCut
 两款平台 https://github.com/chitu-tang/YouliaoCut/blob/main/PLATFORMS.md
