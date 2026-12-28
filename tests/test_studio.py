@@ -16,10 +16,12 @@ import studio, director, diagram, plan, tts_local
 
 
 def story():
-    return {'title':'两扇窗','symbols':{'窗':[{'op':'rect','w':100,'h':120,'round':12,'fill':'mint'}]},
-            'scenes':[{'text':'打开一扇。','kind':'diagram','draw':[{'op':'use','name':'窗','x':600,'y':400,'dx':150}]},
-                      {'text':'再开一扇。','kind':'diagram','draw':[{'op':'use','name':'窗','x':900,'y':440}]},
-                      {'text':'一共有两扇。','kind':'stat','heading':'两扇窗'}]}
+    return {'editorial':dict(mode='story',topic='一个窗户故事',question='有几扇窗',audience='儿童',
+                              premise='故事为虚构',angle='观察次序',counterpoint='窗户可以并排出现',
+                              discarded='去掉窗外风景',voice='轻松'),'title':'两扇窗','symbols':{'窗':[{'op':'rect','w':100,'h':120,'round':12,'fill':'mint'}]},
+            'scenes':[{'role':'example','text':'打开一扇。','kind':'diagram','draw':[{'op':'use','name':'窗','x':600,'y':400,'dx':150}]},
+                      {'role':'example','text':'再开一扇。','kind':'diagram','draw':[{'op':'use','name':'窗','x':900,'y':440}]},
+                      {'role':'view','text':'一共有两扇。','kind':'stat','heading':'两扇窗'}]}
 
 
 def dumped(data):return json.dumps(data,ensure_ascii=False)

@@ -53,7 +53,7 @@ class QuickStartTest(unittest.TestCase):
             plan = ROOT / 'examples/diagram.json'
             self.assertEqual(studio.main(['--quick', '--plan', str(plan)]), 0)
             topic, data, out, mode, height, preview, voice = build.call_args.args
-            self.assertEqual(topic, data['title'])
+            self.assertEqual(topic, data['editorial']['topic'])
             self.assertEqual(out.parent, Path('videos'))
             self.assertEqual((mode, height, preview, voice), ('local', 1080, False, None))
 

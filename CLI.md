@@ -2,11 +2,19 @@
 
 请先[安装](INSTALL.md)。在解压后的文件夹里执行 `sh youliao --quick` 可复刻蜡烛样片。有 `story.json` 时优先用它。也可以执行 `sh youliao --quick --plan examples/diagram.json` 试做剪纸示例。以上入口会把 MP4 和同名工程目录放进 videos。下文介绍自选模型及常规命令。
 
+## v0.3 新题与旧工程
+
+真实世界的问题请让助手按 [Skill](SKILL.md) 读原文、检查前提，再写自含分镜。用 `sh youliao --check --plan drafts/001/draft.json` 在本地验证，运行 `sh youliao --quick --plan drafts/001/draft.json` 合成。默认要求提供编导记录。输出含编导手记.txt、audit.json、sources.txt 及保留出处和镜头关系的 project.json。每次重新合成都不自动访问原文。
+
+没有编导记录的 0.2 及更早工程可用 `sh youliao --quick --legacy --plan old.json` 重放。已有的编导记录或复算约束仍会检查。旧版本重放不代表完成了事实核读。自有音视频剪辑请用 [cut.py 入口](EDITING.md)。
+
 ## 已有 AI，终端里给一句选题
+
+下方的单次模型调用只适合能独立算出的题目或明确要求的虚构故事。没有公开核读过程的单次模型输出会拒绝资料解说。需要查证时用上方的完整 Skill。
 
 在 AI 对话里直接交给助手即可。若从终端单独运行，可以自行选一种编导服务。下面的命令都在解压目录执行，Windows 使用 `.\youliao.cmd` 代替 `sh youliao`。
 
-**已有本地 Ollama 模型**　用实际已安装的模型名替换 mymodel。程序向本机 127.0.0.1 的 11434 端口发出 [Ollama JSON 请求](https://docs.ollama.com/api/chat)，不自动安装或拉取编导模型。推荐能可靠输出复杂 JSON 的模型。请使用确实在本地运行的模型。单独的本地接口不会自动浏览网页，适合可复算问题、原创故事或已核实材料。
+**已有本地 Ollama 模型**　用实际已安装的模型名替换 mymodel。程序向本机 127.0.0.1 的 11434 端口发出 [Ollama JSON 请求](https://docs.ollama.com/api/chat)，不自动安装或拉取编导模型。推荐能可靠输出复杂 JSON 的模型。请使用确实在本地运行的模型。单独的本地接口不会自动浏览网页，适合可复算问题、明确的虚构故事。
 
 ```sh
 export YOULIAO_MODEL=mymodel

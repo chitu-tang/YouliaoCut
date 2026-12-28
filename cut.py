@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""YouliaoCut 0.2 — build a verifiable local edit, region by region."""
+"""YouliaoCut — build a verifiable local edit, region by region."""
 from __future__ import annotations
 import argparse
 import hashlib

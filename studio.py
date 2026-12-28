@@ -18,9 +18,10 @@ import art
 import cut
 import diagram
 import director
+import editorial
 import plan
 
-VERSION='0.2.1'
+VERSION='0.3.0'
 ROOT=Path(__file__).resolve().parent
 
 
@@ -89,7 +90,10 @@ def build(topic,data,out,mode='auto',height=1080,preview=False,voice=None):
         folder.mkdir()
         write_json(folder/'project.json',data)
         (folder/'topic.txt').write_text(topic+'\n',encoding='utf-8')
-        sources=data.get('sources') or ['没有提供来源。事实性内容待核实。']
+        review=editorial.check(data)
+        notes,sources=editorial.report(data,review)
+        write_json(folder/'audit.json',review)
+        (folder/'编导手记.txt').write_text(notes+'\n',encoding='utf-8')
         (folder/'sources.txt').write_text('\n\n'.join(sources)+'\n',encoding='utf-8')
         (folder/'script.txt').write_text('\n\n'.join(s['text'] for s in data['scenes'])+'\n',encoding='utf-8')
         pictures=diagram.expand(data)
@@ -98,8 +102,9 @@ def build(topic,data,out,mode='auto',height=1080,preview=False,voice=None):
         info=cut.run(folder/'project.json',media,height=height,mode=mode,preview=preview,voice=voice)
         if not preview:
             result=verify(media,info)
+            result['editorial']=review
             write_json(folder/'check.json',result)
-            print(f"核验通过。{result['diagrams']} 个自绘镜头，{result['captions']} 条字幕，{result['seconds']} 秒。")
+            print(f"音画技术检查通过。{result['diagrams']} 个自绘镜头，{result['captions']} 条字幕，{result['seconds']} 秒。")
         if out.exists():raise FileExistsError(f'目标已存在 {out}')
         folder.rename(out)
     return out
@@ -138,6 +143,7 @@ def arguments(argv):
     p.add_argument('--model',help='本地 Ollama 模型名')
     p.add_argument('--plan',type=Path,help='当前 AI 助手按 SKILL.md 写出的 JSON，- 表示标准输入')
     p.add_argument('--quick',action='store_true',help='一键出片。读取 --plan、当前目录的 story.json 或随包蜡烛示例，保存到 videos')
+    p.add_argument('--legacy',action='store_true',help='仅为早期无编导记录的旧 --plan 工程启用兼容模式')
     p.add_argument('--check',action='store_true',help='仅检查 --plan 给出的图形、字幕及项目')
     p.add_argument('--preview',action='store_true',help='输出插画、分镜、旁白及字幕，跳过视频编码')
     p.add_argument('--mode',choices=['auto','local','say'],default='auto',help='有声模式，自动、离线普通话或 macOS 朗读')
@@ -153,6 +159,7 @@ def arguments(argv):
         args.mode='local'
     elif args.model is None:
         args.model=os.getenv('YOULIAO_MODEL')
+    if args.legacy and not args.plan:p.error('--legacy 必须明确指定旧 --plan')
     if args.check and not args.plan:p.error('--check 仅检查已有计划，请提供 --plan')
     if args.plan and args.ai:p.error('--plan 与 --ai 二选一')
     if not args.topic and not (args.check or args.quick):p.error('请给一句选题。用法见 README.md')
@@ -173,15 +180,16 @@ def main(argv=None):
             else:
                 if args.plan.stat().st_size>director.MAX_BYTES:raise ValueError('分镜文件超过 2 MB')
                 raw=args.plan.read_text(encoding='utf-8-sig')
-            data=director.unpack(raw)
+            data=director.unpack(raw,legacy=args.legacy)
             if args.quick:
-                args.topic=args.topic or data['title']
+                args.topic=args.topic or data.get('editorial',{}).get('topic') or data['title']
                 print(f"正在制作《{data['title']}》，请等到出现“成片已保存”再关闭窗口。",flush=True)
         else:
             engine=args.ai or os.getenv('YOULIAO_AI') or ('ollama' if args.model else '')
             if not engine:
                 raise ValueError('尚未选择编导。把这个文件夹和选题交给 AI 助手读 SKILL.md，或加 --model 已安装的本地模型名，或明确选择 --ai codex。')
             data=director.direct(args.topic,engine,args.model)
+        print(editorial.summary(editorial.check(data, required=not args.legacy)),flush=True)
         if args.check:
             print('分镜数据、绘图指令及字幕文本通过静态检查。')
             return 0
