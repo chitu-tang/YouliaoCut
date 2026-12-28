@@ -275,6 +275,8 @@ def report(data, folder, info):
             row['bridge']=b
             row['transition']=scene['transition']
             row['handoff']=f"跟随“{b['name']}”的实际位置、大小和转角重绘。{b['frames']} 帧"
+            if b.get('companions'):
+                row['handoff']+=f"。另有 {len(b['companions'])} 组配件一起移动"
         if 'bridge_note' in scene:row['handoff']+='。'+scene['bridge_note']
         t = row['transition']
         if scene['transition']!=t or scene['kind']!='diagram':

@@ -1,6 +1,7 @@
 """Carry a common vector object across a change of scene without a double image."""
 from __future__ import annotations
 import cmath
+import json
 from collections import defaultdict
 import math
 from PIL import Image, ImageChops
@@ -64,6 +65,58 @@ def _weight(scene, obj, t, p, cache):
     return sum(delta.histogram()[10:])
 
 
+def _overlap(a,b):
+    n=min(len(a),len(b))
+    return a[:n]==b[:n]
+
+
+def _groups(scene):
+    """Static artwork can be placed inside different outer motions or containers.
+    Compare the complete child tree. Never match a label or an isolated shape."""
+    found=defaultdict(list)
+    def walk(nodes,prefix):
+        static=True
+        for i,n in enumerate(nodes):
+            if n['op']=='group':
+                path=prefix+[i]
+                children=n['children']
+                plain=walk(children,path)
+                if plain and len(children)>1:
+                    key=json.dumps(children,sort_keys=True,separators=(',',':'),ensure_ascii=False)
+                    found[key].append(path)
+                static &= plain
+            if (n['op'] in ('text','tag') or
+                any(k in n for k in ('at','off','motion','dx','dy','grow','spin'))):
+                static=False
+        return static
+    walk(scene['draw'],[])
+    return found
+
+
+def _companions(prev,s,lead,last,span,fps,old_cache,new_cache):
+    """Keep common props and separately drawn marks aligned at the same cut."""
+    a,b=_groups(prev),_groups(s)
+    taken=[lead]
+    tested=0
+    choices=[(a[k][0],b[k][0]) for k in a if len(a[k])==1 and len(b.get(k,[]))==1]
+    for src,dst in sorted(choices,key=lambda pair:len(pair[0])+len(pair[1])):
+        if len(taken)>=5 or tested>=12:break
+        if any(_overlap(src,x['src']) or _overlap(dst,x['dst']) for x in taken):continue
+        old=locate(prev,src,1)
+        new=locate(s,dst,0)
+        if not old or not new or old[1][4]!=new[1][4]:continue
+        x,y=old[1],new[1]
+        if x==y:continue
+        points=[locate(s,dst,j/span) for j in range(lead['frames'])]
+        if any(not p or math.dist(p[1][:2],y[:2])>180 for p in points):continue
+        tested+=1
+        pixels=min(_weight(prev,old,last/fps,1,old_cache),_weight(s,new,0,0,new_cache))
+        if pixels<240:continue
+        taken.append(dict(src=src,dst=dst,min_pixels=pixels,start=list(x),
+                          arrival=list(points[-1][1])))
+    return taken[1:]
+
+
 def resolve(scenes, times, fps):
     """Make the choice only after speech gives the incoming actions their times."""
     for i,s in enumerate(scenes):
@@ -109,6 +162,7 @@ def resolve(scenes, times, fps):
             s['bridge_note']='无合适位移、物件被挡、朝向变化或出现时机不合，沿用普通接法'
             continue
         _,selected,seconds=max(ranked,key=lambda r:r[0])
+        selected['companions']=_companions(prev,s,selected,last,length-1,fps,ca,cb)
         s['bridge']=selected
         s['transition']=dict(type='carry',seconds=seconds)
         s['transition_frames']=selected['frames']
@@ -120,13 +174,16 @@ def instant(prev,scene,j,last,fps,prev_last):
     link=scene['bridge']
     p=j/max(1,last)
     u=art.ease((j+1)/link['frames'])
-    old,a=locate(prev,link['src'],1)
-    new,b=locate(scene,link['dst'],p)
-    x,y=[a[k]+u*(b[k]-a[k]) for k in (0,1)]
-    scale=math.exp(math.log(a[2])*(1-u)+math.log(b[2])*u)
-    turn=a[3]+u*((b[3]-a[3]+180)%360-180)
-    pose=complex(x,y),cmath.rect(scale,math.radians(turn)),a[4]
     if u>=1:return diagram.render(scene,j/fps,p)
-    outgoing=diagram.render(prev,prev_last/fps,1,poses={id(old):pose})
-    incoming=diagram.render(scene,j/fps,p,poses={id(new):pose})
+    before,after={},{}
+    for item in (link,*link.get('companions',())):
+        old,a=locate(prev,item['src'],1)
+        new,b=locate(scene,item['dst'],p)
+        x,y=[a[k]+u*(b[k]-a[k]) for k in (0,1)]
+        scale=math.exp(math.log(a[2])*(1-u)+math.log(b[2])*u)
+        turn=a[3]+u*((b[3]-a[3]+180)%360-180)
+        pose=complex(x,y),cmath.rect(scale,math.radians(turn)),a[4]
+        before[id(old)]=after[id(new)]=pose
+    outgoing=diagram.render(prev,prev_last/fps,1,poses=before)
+    incoming=diagram.render(scene,j/fps,p,poses=after)
     return Image.blend(outgoing,incoming,u)

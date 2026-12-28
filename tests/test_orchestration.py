@@ -91,6 +91,30 @@ class Orchestration(unittest.TestCase):
         d['scenes'][0]['draw']*=2
         self.assertNotIn('bridge',resolve(d)[1])
 
+    def test_attached_marker_no_double_image(self):
+        d=scenes()
+        mark=dict(op='group',children=[dict(op='circle',r=18,fill='#0000FF'),
+                                       dict(op='circle',r=4,fill='#33CCFF')])
+        d['scenes'][0]['draw'].append(dict(mark,x=340,y=410,motion=dict(type='pop')))
+        d['scenes'][1]['draw'].append(dict(op='group',x=1540,y=410,children=[dict(mark,x=40)]))
+        old,cur=resolve(d)
+        self.assertEqual(len(cur['bridge']['companions']),1)
+        for i in range(cur['transition_frames']):
+            im=bridge.instant(old,cur,i,71,24,71)
+            x,y,r,b=im.split()[2].getbbox()
+            self.assertEqual((r-x,b-y),(37,37))
+        d['scenes'][0]['draw'].append(dict(mark,x=60,y=200))
+        self.assertEqual(resolve(d)[1]['bridge']['companions'],[])
+
+    def test_do_not_join_hidden_or_changed_detail(self):
+        d=scenes()
+        m=dict(op='group',x=300,y=620,children=[dict(op='circle',r=22),dict(op='circle',r=11)])
+        d['scenes'][0]['draw'].append(m)
+        for other in (dict(m,x=1230,off=.01),dict(m,x=1000,flip=True),
+                      dict(m,x=1040,children=[dict(op='circle',r=35),dict(op='circle',r=11)])):
+            d['scenes'][1]['draw'][1:]=[other]
+            self.assertEqual(resolve(d)[1]['bridge']['companions'],[])
+
     def test_originality_and_collisions(self):
         d=sample()
         self.assertEqual(director.unpack(json.dumps(d)),sample())

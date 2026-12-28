@@ -25,7 +25,7 @@ import rhythm
 import plan
 import visual
 
-VERSION='0.6.0'
+VERSION='0.6.1'
 ROOT=Path(__file__).resolve().parent
 
 
