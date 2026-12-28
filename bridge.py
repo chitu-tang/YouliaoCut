@@ -168,13 +168,40 @@ def resolve(scenes, times, fps):
         s['transition_frames']=selected['frames']
 
 
+def _static(node):
+    return (not any(k in node for k in ('motion','at','off','dx','dy','grow','spin'))
+            and all(_static(n) for n in node.get('children',())))
+
+
+def _plate(scene, other, poses):
+    """Keep shared objects in paint order, with their entire transform chain.
+
+    Do not flatten the frame into a moving crop. Static, unchanged elements
+    in the same drawing slot (e.g. the set, a border) can stay on screen.
+    """
+    def prune(nodes, peers):
+        result=[]
+        for i,node in enumerate(nodes):
+            if id(node) in poses:
+                result.append(node)
+            elif i<len(peers) and node==peers[i] and _static(node):
+                result.append(node)
+            elif node['op']=='group':
+                children=prune(node['children'],[])
+                if children:result.append(dict(node,children=children))
+        return result
+    return dict(scene,draw=prune(scene['draw'],other['draw']))
+
+
 def instant(prev,scene,j,last,fps,prev_last):
     """One camera move. Redraw the object in a common pose in both layer stacks.
     This keeps each scene's real foreground masks above the moving object."""
     link=scene['bridge']
     p=j/max(1,last)
-    u=art.ease((j+1)/link['frames'])
-    if u>=1:return diagram.render(scene,j/fps,p)
+    phase=(j+1)/link['frames']
+    # Keep the subject close to each anchor until its leader lines fade.
+    u=art.ease((phase-.09)/.82)
+    if phase>=1:return diagram.render(scene,j/fps,p)
     before,after={},{}
     for item in (link,*link.get('companions',())):
         old,a=locate(prev,item['src'],1)
@@ -184,6 +211,17 @@ def instant(prev,scene,j,last,fps,prev_last):
         turn=a[3]+u*((b[3]-a[3]+180)%360-180)
         pose=complex(x,y),cmath.rect(scale,math.radians(turn)),a[4]
         before[id(old)]=after[id(new)]=pose
-    outgoing=diagram.render(prev,prev_last/fps,1,poses=before)
-    incoming=diagram.render(scene,j/fps,p,poses=after)
-    return Image.blend(outgoing,incoming,u)
+    # Never cross-fade two independent diagrams full of text, arrows
+    # and shadows. Retire one set of annotations, carry the subjects
+    # between clean plates, then reveal the other set in its own z-order.
+    edge=.34
+    if phase<=1-edge:
+        outgoing=diagram.render(_plate(prev,scene,before),prev_last/fps,1,poses=before)
+    if phase<edge:
+        full=diagram.render(prev,prev_last/fps,1,poses=before)
+        return Image.blend(full,outgoing,art.ease(phase/edge))
+    incoming=diagram.render(_plate(scene,prev,after),j/fps,p,poses=after)
+    if phase<=1-edge:
+        return Image.blend(outgoing,incoming,art.ease((phase-edge)/(1-2*edge)))
+    full=diagram.render(scene,j/fps,p,poses=after)
+    return Image.blend(incoming,full,art.ease((phase+edge-1)/edge))

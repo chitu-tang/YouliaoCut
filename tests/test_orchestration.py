@@ -115,6 +115,34 @@ class Orchestration(unittest.TestCase):
             d['scenes'][1]['draw'][1:]=[other]
             self.assertEqual(resolve(d)[1]['bridge']['companions'],[])
 
+    def test_no_overlapping_annotations(self):
+        d=scenes()
+        for s,name,x in zip(d['scenes'],['前一个标题','后一个标题'],[270,1350]):
+            s['draw']+=[dict(op='text',x=x,y=130,text=name,size=64),
+                        dict(op='circle',x=x,y=760,r=24,fill='#777777')]
+        old,new=resolve(d)
+        present=set()
+        for i in range(new['transition_frames']):
+            im=bridge.instant(old,new,i,71,24,71)
+            for y in (130,760):
+                a=bool(im.crop((60,y-50,500,y+50)).getbbox())
+                b=bool(im.crop((1110,y-50,1610,y+50)).getbbox())
+                self.assertFalse(a and b)
+                present.add((a,b))
+        self.assertEqual(present,{(True,False),(False,False),(False,True)})
+
+    def test_static_set_and_nested_subject_survive(self):
+        d=scenes()
+        for s in d['scenes']:
+            prop=s['draw'][0]
+            s['draw']=[dict(op='rect',x=925,y=130,w=90,h=80,fill='#00FF00'),
+                       dict(op='group',x=20,y=30,children=[prop])]
+        old,new=resolve(d)
+        for i in range(new['transition_frames']):
+            im=bridge.instant(old,new,i,71,24,71)
+            self.assertEqual(im.getpixel((925,130)),(0,255,0))
+            self.assertEqual(im.split()[0].getbbox()[1::2],(375,506))
+
     def test_originality_and_collisions(self):
         d=sample()
         self.assertEqual(director.unpack(json.dumps(d)),sample())
