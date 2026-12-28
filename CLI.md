@@ -2,6 +2,20 @@
 
 请先[安装](INSTALL.md)。在解压后的文件夹里执行 `sh youliao --quick` 可复刻蜡烛样片。有 `story.json` 时优先用它。也可以执行 `sh youliao --quick --plan examples/diagram.json` 试做剪纸示例。以上入口会把 MP4 和同名工程目录放进 videos。下文介绍自选模型及常规命令。
 
+## v0.9 智能配音与声音设计
+
+新选题按随包 Skill 开启 dubbing。试着给同一稿换声音，Windows 把开头的 `sh youliao` 换成 `.\youliao.cmd`。
+
+```sh
+sh youliao --check --plan examples/pond.json
+sh youliao "池塘的月亮" --plan examples/pond.json --preview -o pond-voice
+sh youliao --quick --plan examples/pond.json
+sh youliao --quick --plan examples/pond.json --speaker 34 --style talk
+sh youliao --quick --plan examples/pond.json --dub off
+```
+
+未含 dubbing 的旧稿继续用旧配音。加 `--dub auto` 开启新声音，`--style talk|story|explain|auto` 或 `--speaker 3` 也会开启，编号范围 3 至 102。选择 style 只设置全片风格，不会清除已指定的音色和逐镜语气。系统朗读请先 `--dub off`。导演拟音用 `--no-accents` 单独关闭。见 [语气、停顿与读音](DUBBING.md)。
+
 ## v0.8 智能导演
 
 新稿在根级开启 pacing。旧稿可加 `--pace auto`，由程序推断每镜用途，按配音和动作调整停留及拟音。语义删改需要助手先给备选短稿。用 `--pace report` 仅分析节奏，`--pace off` 关闭导演，`--no-accents` 关闭新增拟音。自动审片另行控制。原声和手工剪点仍用原声入口。见 [导演手册](PACING.md)。
@@ -81,5 +95,5 @@ sh youliao "把一张长方形纸折两次，会留下几条折痕？请说明�
 - **看成片**　默认在 episodes 下创建独立目录，build/film.mp4 是 1080p H.264 / AAC 成片。另有封面、字幕、含时间码的分镜、干声及时间线。
 - **看过程**　motion.jpg 展示每个自绘镜头的三个位置。check.json 记录每段旁白、总帧数、音画时长和文件指纹。来源或算式在 sources.txt。核验文件能排除空声和编码错误，事实与表现仍需人或助手复核。
 - **自己改**　编辑 project.json 的副本，执行 `sh youliao "原选题" --plan 修改稿.json -o revision`。使用 --preview 跳过最终视频编码，--check 只查数据。--plan 模式由当前助手或你自己提供编导结果，命令不会再次调用大模型。
-- **换声音**　--mode local 使用本机 Piper 普通话。Mac 还可用 --mode say --voice Tingting。没有可用语音会报错，静音演示仅在底层明确指定。见 [配音与许可](VOICE.md)。
+- **换声音**　--mode local 使用本机普通话，智能配音开启时用 Kokoro，关闭时用 Piper。Mac 还可用 --mode say --voice Tingting。没有可用语音会报错，静音演示仅在底层明确指定。见 [配音与许可](VOICE.md)。
 - **剪自己的录音或视频**　[剪辑说明](EDITING.md) 提供逐行稿、字幕、原声和本地素材入口。需要自绘就看 [图形和动画规范](DRAW.md) 或 [随包 Skill](SKILL.md)。用包内 Python 执行 `-m unittest discover -s tests -v` 运行测试。

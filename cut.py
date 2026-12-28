@@ -20,6 +20,7 @@ import transitions
 from runtime_env import activate
 import reel
 import foley
+import dubbing
 from bed import draw_bed
 from dog import draw_dog
 from kitchen import draw_kitchen
@@ -185,8 +186,14 @@ def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,
     for s in scenes:
         s.pop('review_gain_db',None)
         s.pop('protected',None)
+    dub=dubbing.compile_plan(data)
     if revisit is None:
-        timeline,wav=prepare(scenes,base,out,fps,mode,voice,data.get('track'))
+        if dub:
+            if mode not in ('local','auto') or voice:
+                raise ValueError('智能配音只用于本机普通话，请勿同时指定其它声音')
+            timeline,wav=dubbing.prepare(scenes,out,fps,dub)
+        else:
+            timeline,wav=prepare(scenes,base,out,fps,mode,voice,data.get('track'))
         if paced:
             import pacing
             timeline=pacing.retime(scenes,timeline,wav,fps)
@@ -206,7 +213,7 @@ def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,
     bridge.resolve(scenes,timeline,fps)
     if paced:
         import soundstage
-        mixed=soundstage.mix(wav,scenes,timeline,cues,fps)
+        mixed=soundstage.mix(wav,scenes,timeline,cues,fps,enhanced=bool(dub))
     else:
         mixed=wav if mode=="silent" else foley.mix(wav,scenes,timeline,fps)
     full=[row for section in cues for row in section]

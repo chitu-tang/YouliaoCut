@@ -23,10 +23,11 @@ import editorial
 import growth
 import rhythm
 import pacing
+import dubbing
 import plan
 import visual
 
-VERSION='0.8.0'
+VERSION='0.9.0'
 ROOT=Path(__file__).resolve().parent
 
 
@@ -125,6 +126,9 @@ def build(topic,data,out,mode='auto',height=1080,preview=False,voice=None,*,memo
         if decisions:
             measures=pacing.report(folder,source,info,preview,decisions)
             if not preview:result['pacing']=measures
+        if dubbing.enabled(data):
+            recording=dubbing.report(folder,info,preview)
+            if not preview:result['dubbing']=recording
         memory.trace(data,info)
         if not preview:
             if appraisal:result['review']=appraisal
@@ -188,6 +192,9 @@ def arguments(argv):
     p.add_argument('--quick',action='store_true',help='一键出片。读取 --plan、当前目录的 story.json 或随包蜡烛示例，保存到 videos')
     p.add_argument('--legacy',action='store_true',help='仅为早期无编导记录的旧 --plan 工程启用兼容模式')
     p.add_argument('--check',action='store_true',help='仅检查 --plan 给出的图形、字幕及项目')
+    p.add_argument('--dub',choices=['auto','off'],help='开启智能普通话配音或关闭以复现旧版')
+    p.add_argument('--speaker',type=int,help='中文音色编号 3 到 102，默认按题材选择')
+    p.add_argument('--style',choices=['auto',*dubbing.STYLES],help='朗读风格 story、explain、talk')
     p.add_argument('--pace',choices=pacing.MODES,help='导演节奏 auto 优化、report 只分析、off 关闭；旧稿默认关闭')
     p.add_argument('--no-accents',action='store_true',help='关闭新增拟音，保留原有手工音效')
     p.add_argument('--review',choices=['auto','report','off'],help='正式导出自动审片返修 auto，report 只检查，off 保留旧剪法')
@@ -206,7 +213,7 @@ def arguments(argv):
         p.error('--review 只用于正式导出')
     if args.library or args.find is not None or args.refresh_library:
         if any([args.topic,args.quick,args.plan,args.check,args.preview,args.output,args.legacy,
-                args.ai,args.model,args.voice,args.channel is not None,args.pace,args.no_accents]):
+                args.ai,args.model,args.voice,args.channel is not None,args.pace,args.no_accents,args.dub,args.speaker is not None,args.style]):
             p.error('请将查看组件库和制作视频分开执行')
         return args
     if args.quick:
@@ -259,6 +266,14 @@ def main(argv=None):
             if not engine:
                 raise ValueError('尚未选择编导。把这个文件夹和选题交给 AI 助手读 SKILL.md，或加 --model 已安装的本地模型名，或明确选择 --ai codex。')
             data=director.direct(args.topic,engine,args.model,memory=memory)
+        if args.dub=='off' and (args.speaker is not None or args.style):
+            raise ValueError('关闭智能配音后不需要指定新音色或语气')
+        dub_mode=args.dub
+        if args.speaker is not None or args.style or (not args.plan and 'dubbing' not in data):
+            dub_mode=dub_mode or 'auto'
+        data=dubbing.configure(data,dub_mode,args.speaker,args.style)
+        if dubbing.enabled(data) and (args.mode=='say' or args.voice):
+            raise ValueError('使用系统朗读时请加 --dub off')
         if args.no_accents and not args.pace and 'pacing' not in data:
             raise ValueError('新拟音只在导演节奏中启用，旧稿无需 --no-accents')
         data=pacing.configure(data,args.pace,args.no_accents)
@@ -273,6 +288,17 @@ def main(argv=None):
                     if d['candidate']:
                         state='采用短稿' if d['used'] else '保留原稿'
                         print(f"第 {d['shot']} 镜    {state}    {d['trim_reason']}")
+            dub=dubbing.compile_plan(data)
+            if dub:
+                from mandarin import Frontend
+                from voice_model import MODEL
+                reader=Frontend(MODEL) if (MODEL/'tokens.txt').is_file() else None
+                for i,item in enumerate(dub['items'],1):
+                    for note in item['warnings']:print('复听提示',i,note)
+                    if reader:
+                        for part in item['groups']:reader.encode(part['text'],dub['readings'])
+                if not reader:print('未安装词典，仅检查配音字段')
+                print('配音设计',dubbing.STYLES[dub['style']],'中文音色',dub['sid'])
             _,rows=visual.design(data)
             for row in rows:
                 note='    配音后核对跟随 '+'、'.join(row['follow_candidates']) if row.get('follow_candidates') else ''

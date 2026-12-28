@@ -1,8 +1,18 @@
 # 普通话旁白
 
+## 新片的本地普通话
+
+启用 dubbing 时使用 [Kokoro v1.1 中文模型](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) 的 [sherpa-onnx int8 模型包](https://k2-fsa.github.io/sherpa/onnx/tts/all/Chinese-English/kokoro-multi-lang-v1_1.html)。模型随附 Apache-2.0 许可，见实际下载的 LICENSE 和 README。项目代码许可不替代模型与第三方数据许可。合成声音不涉及用户声音样本。请勿冒充他人。
+
+安装器下载约 147 MB 的[固定模型包](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_1.tar.bz2)。归档 SHA-256 为 `6ea79a9e7384721688b715d0fd4075a057559ca98e82b17760ead993918c777c`。下载中断可重试。如需离线准备该模型，把校验正确的归档放在 `.runtime/kokoro-int8-multi-lang-v1_1.tar.bz2.part`，注意末尾的 .part。重跑安装器时会复核、提取所需的七个文件并试音。Python、媒体工具和旧配音需要分别就绪。
+
+本包实现读音转换、按语意分句、语气处理、重读和发音时间映射。直接用 ONNX Runtime 在 CPU 上运算。正式合成不会临时联网，缺少模型或计时不合法时停止。用项目 Python 执行 `python voice_model.py --check` 可单独离线试音。音色编号 3 到 102，未逐个验证自然度。没有真人录音能保证的情感与发音，需试听。参见 [DUBBING.md](DUBBING.md)。
+
+## 旧工程与 --dub off
+
 新装用户可先运行随包的安装程序。安装器会在项目隔离环境内准备 Piper，并运行 `python tts_local.py --install`。首次安装需要联网获取公开依赖和语音模型。下载内容不包括你的稿件、音频或任何声音样本。离线合成只需本机 CPU。
 
-## 如何选择
+### 旧配音如何选择
 
 | 剪辑参数 | 行为 |
 | --- | --- |
@@ -15,7 +25,7 @@
 
 普通话旁白建议每段约 20 到 40 个字。日期、百分比、公式可先写成读法，画面标题使用数字。多音字、专有名词和长句要复听。最终的 `timeline.json` 会列出每段使用的音源，`narration.wav` 保留拼好的干声。
 
-## 试音与离线准备
+### Piper 试音与离线准备
 
 以下命令在项目目录下运行，python 指向项目的 .venv 解释器。无系统音色时可以直接验证 local 模式。试音会合成短句并检查波形，不会改变系统音量。
 

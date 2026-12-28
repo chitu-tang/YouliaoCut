@@ -147,6 +147,8 @@ def captions(s,tm,env,fps):
     lines=s.get('captions') or split_lines(s['text'])
     if not all(isinstance(x,str) and x.strip() for x in lines):raise ValueError('字幕不能为空')
     marks=s.get('marks') if tm.get('mode','audio')=='audio' else None
+    if tm.get('delivery') and tm.get('mode')=='local':
+        marks=tm['delivery']['marks']
     if marks is not None:
         if (len(marks)!=len(lines) or any(not 0<=m<span for m in marks)
             or any(a>=b for a,b in zip(marks,marks[1:]))):

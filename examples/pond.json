@@ -3129,6 +3129,23 @@
           ],
           "why": "池塘和鱼都在第一帧，先问月亮发生了什么。"
         }
+      },
+      "delivery": {
+        "tone": "bright",
+        "reason": "小鱼先一眨眼，停一下再把疑问抛出去。",
+        "cues": [
+          {
+            "cue": 1,
+            "tone": "bright",
+            "pause_ms": 155,
+            "focus": "眨眼"
+          },
+          {
+            "cue": 2,
+            "tone": "curious",
+            "focus": "碎了"
+          }
+        ]
       }
     },
     {
@@ -4851,6 +4868,28 @@
         "focus": "跟着鱼靠岸，再沿猫爪指向看上方。",
         "cue": 3,
         "sound": "air"
+      },
+      "delivery": {
+        "tone": "warm",
+        "reason": "小鱼发问时拎起声音，接回旁白时回落。",
+        "cues": [
+          {
+            "cue": 1,
+            "tone": "warm",
+            "pause_ms": 110
+          },
+          {
+            "cue": 2,
+            "tone": "curious",
+            "pause_ms": 220,
+            "focus": "你"
+          },
+          {
+            "cue": 3,
+            "tone": "warm",
+            "focus": "爪子"
+          }
+        ]
       }
     },
     {
@@ -6017,6 +6056,17 @@
         "focus": "先看天上完整的月亮，再找下方的碎片。",
         "cue": 3,
         "sound": "off"
+      },
+      "delivery": {
+        "tone": "gentle",
+        "reason": "对照天上的圆月和水里的倒影，最后留一个轻声反问。",
+        "cues": [
+          {
+            "cue": 3,
+            "tone": "curious",
+            "focus": "水里"
+          }
+        ]
       }
     },
     {
@@ -7134,6 +7184,29 @@
           "why": "去掉重复的提醒，留出时间给观众看水珠落点。"
         },
         "sync": "end"
+      },
+      "delivery": {
+        "tone": "gentle",
+        "reason": "放轻提醒，胡须抖动后略等一拍，让水滴声冒出来。",
+        "cues": [
+          {
+            "cue": 1,
+            "tone": "gentle",
+            "pause_ms": 230,
+            "focus": "盯住"
+          },
+          {
+            "cue": 2,
+            "tone": "bright",
+            "pause_ms": 185,
+            "focus": "一抖"
+          },
+          {
+            "cue": 3,
+            "tone": "gentle",
+            "focus": "水珠"
+          }
+        ]
       }
     },
     {
@@ -11434,6 +11507,23 @@
         "focus": "留在同一构图，等最后一片金光合回圆月。",
         "cue": 2,
         "sound": "off"
+      },
+      "delivery": {
+        "tone": "gentle",
+        "reason": "在倒影复原前放慢，第二句抬一点，邀请观众看。",
+        "cues": [
+          {
+            "cue": 1,
+            "tone": "gentle",
+            "pause_ms": 340,
+            "focus": "静下来"
+          },
+          {
+            "cue": 2,
+            "tone": "warm",
+            "focus": "一个圆"
+          }
+        ]
       }
     },
     {
@@ -12509,6 +12599,22 @@
           ],
           "why": "画面里鱼游到猫面前，直接听它先道歉，再提个意外的请求。"
         }
+      },
+      "delivery": {
+        "tone": "warm",
+        "reason": "先小声道歉，再带着好奇提要求。",
+        "cues": [
+          {
+            "cue": 1,
+            "tone": "gentle",
+            "pause_ms": 270
+          },
+          {
+            "cue": 3,
+            "tone": "curious",
+            "focus": "再抖"
+          }
+        ]
       }
     }
   ],
@@ -13564,5 +13670,11 @@
     "mode": "auto",
     "question": "谁碰碎了月亮，橘猫胡须上的水珠与这件事有什么关系？",
     "payoff": "水珠落进池塘，金色的碎片随着水波散开又合拢。"
+  },
+  "dubbing": {
+    "mode": "auto",
+    "style": "story",
+    "speaker": 3,
+    "speed": 1.0
   }
 }

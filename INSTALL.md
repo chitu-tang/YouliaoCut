@@ -11,7 +11,7 @@ macOS 可双击 `install.command`。如果解压工具没有保留执行权限�
 
 ## 需要准备什么
 
-- 首次安装需要联网下载，预留约 1.5 GB 可用空间给运行环境，成片和工程另计。下载中断时可重跑安装命令。用新目录测试时应重新解压原包，虚拟环境内部含有本机路径。
+- 首次安装需要联网下载，预留约 2 GB 可用空间给运行环境，成片和工程另计。下载中断时可重跑安装命令。用新目录测试时应重新解压原包，虚拟环境内部含有本机路径。
 - macOS 支持 Apple 芯片和 Intel 的安装脚本。Linux 面向使用 glibc 的 x86-64 和 ARM64 发行版，需要 sh、curl、unzip、sha256sum 或 shasum。Windows 面向 x64 Windows 10/11，需系统可用的 curl.exe、certutil.exe、findstr.exe、tar.exe。还需要各依赖为您的操作系统版本提供二进制包。
 - 已在 Apple 芯片 Mac 上用全新目录和系统默认命令路径测试。Windows 和 Linux 的真机结果仍待验证。
 - 安装器提供剪辑和配音所需的环境。使用外部 AI 助手或本地语言模型时，仍需相应的应用或服务。用户主题、工程和素材不会被安装器提交给软件源。
@@ -20,7 +20,9 @@ macOS 可双击 `install.command`。如果解压工具没有保留执行权限�
 
 1. 从 [PyPI 的 uv](https://pypi.org/project/uv/0.14.0/#files) 下载固定版本的 wheel，核对 SHA-256，只提取 uv。它负责[下载受管理的 Python 3.12](https://docs.astral.sh/uv/guides/install-python/) 以及从包源安装 [requirements.txt](requirements.txt) 里的依赖。默认配置需访问 PyPI、files.pythonhosted.org 和 GitHub Release 下载服务。
 2. 核对随包字体的 SHA-256 并实际绘字。调用已安装的 ffmpeg 编码 H.264 和 AAC 测试片，再用 ffprobe 探测。缺少工具或编码能力时，下载 9.1 版媒体程序。macOS 和 Linux 使用 [Martin Riedl 的构建](https://ffmpeg.martin-riedl.de/)，Windows 使用 [Gyan 的 essentials 构建](https://github.com/GyanD/codexffmpeg/releases/tag/9.1)。安装器核对压缩包 SHA-256，仅取需要的两个可执行文件，测试通过后放进 `.runtime/bin`。
-3. 运行 `tts_local.py --install`，下载并校验 [Huayan 普通话模型](https://huggingface.co/rhasspy/piper-voices/tree/main/zh/zh_CN/huayan/medium)，用本机合成一句测试语音并检查音频。试音成功后写入 `.runtime/ready`。详见 [VOICE.md](VOICE.md)。
+3. 同时运行 `voice_model.py`，安装 Kokoro 普通话模型和词典（约 147 MB 下载量），验证出声和发音时长。运行 `tts_local.py --install`，下载并校验 [Huayan 普通话模型](https://huggingface.co/rhasspy/piper-voices/tree/main/zh/zh_CN/huayan/medium)，用本机合成一句测试语音并检查音频。试音成功后写入 `.runtime/ready`。详见 [VOICE.md](VOICE.md)。
+
+从旧版升级建议重新解压到新目录并安装。若直接更新了已有代码，请重新运行安装脚本以补齐模型。
 
 ## 遇到错误
 

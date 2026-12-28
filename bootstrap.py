@@ -125,10 +125,14 @@ def main():
         ImageFont.truetype(str(font), 32).getmask("你好")
         BIN.parent.mkdir(exist_ok=True)
         print("通过编码与探测验证", *media(not args.check), flush=True)
-        subprocess.run([sys.executable, str(ROOT / "tts_local.py"),
-                        "--check" if args.check else "--install"], check=True)
+        # Independent downloads. Both paths also support a strictly offline check.
+        legacy=[sys.executable,str(ROOT/'tts_local.py'),'--check' if args.check else '--install']
+        current=[sys.executable,str(ROOT/'voice_model.py')]+(['--check'] if args.check else [])
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            jobs=[pool.submit(subprocess.run,cmd,check=True) for cmd in (legacy,current)]
+            for job in jobs:job.result()
         if not args.check:
-            (BIN.parent / "ready").write_text("0.8.0\n", encoding="utf-8")
+            (BIN.parent / "ready").write_text("0.9.0\n", encoding="utf-8")
         print("YouliaoCut 已就绪。用 youliao.cmd --help 查看入口。" if os.name == "nt"
               else "YouliaoCut 已就绪。用 sh youliao --help 查看入口。")
     except (OSError, RuntimeError, ImportError, ValueError, subprocess.SubprocessError, zipfile.BadZipFile) as e:

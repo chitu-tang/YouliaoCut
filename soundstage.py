@@ -63,7 +63,7 @@ def _skip(beat, why):
                                 cue=beat.get('cue'), anchor_frame=None, reason=why)
 
 
-def _event(s, tm, lines, fps):
+def _event(s, tm, lines, fps, *, enhanced=False):
     beat = s['beat']
     name = beat.get('sound', 'auto')
     if not isinstance(name, str) or name not in (*DURATION, 'auto', 'off'):
@@ -105,6 +105,8 @@ def _event(s, tm, lines, fps):
         landing = name=='drop' and act['type'] in ('keys','slide','orbit')
         score = (bool(act['cue']), act['op'] != 'text', landing,
                  exact if sync!='auto' else False, act['type'] != 'slide', b-a)
+        if enhanced and sync=='auto' and name in _SUSTAINED:
+            score = (bool(act['cue']), act['op'] != 'text', exact, b-a)
         candidates.append((score,a,b,act))
     # Separate light beams, shadows etc. can switch on together without an
     # interpolated motion. Anchor to the first visible frame, not the cut.
@@ -149,11 +151,16 @@ def _event(s, tm, lines, fps):
     # Place the body of a long sound at the anchor. Keep both edges within
     # this caption, away from the outgoing fade and the quiet hold.
     at = max(lo/fps, anchor/fps - (0 if name in ('tap','snap','drop') else DURATION[name]*.44))
+    if enhanced and sync=='start':
+        at = anchor/fps
     duration = min(DURATION[name], end-at)
     if duration < .075:
         return _skip(beat, '可用时间过短，保留停顿')
-    return dict(name=name, at=round(at,6), duration=round(duration,6), anchor_frame=anchor,
-                source=source, cue=cue, reason=cause+'，加入'+_NAMES[name])
+    event = dict(name=name, at=round(at,6), duration=round(duration,6), anchor_frame=anchor,
+                 source=source, cue=cue, reason=cause+'，加入'+_NAMES[name])
+    if enhanced and candidates and name in _SUSTAINED and sync=='auto' and (b-a)/fps>=.075:
+        event['_window'] = (a,b)
+    return event
 
 
 def _overlay(pcm, event, seed):
@@ -181,7 +188,173 @@ def _overlay(pcm, event, seed):
     return True
 
 
-def mix(wav, scenes, timeline, cues, fps):
+# Directed voice mode. Keep the old synthesis and mix for replaying previous films.
+_SUSTAINED = ('air', 'paper', 'sweep')
+
+
+def _layered(name, n, seed):
+    """Short physical contacts and moving noise bands. No samples or external files."""
+    rng = np.random.default_rng(seed)
+    t = np.arange(n)/RATE
+    u = np.arange(n)/(n-1)
+    noise = rng.normal(size=n)
+
+    colour = rng.uniform(.91, 1.08)
+
+    def soft(width):
+        k = np.hanning(width)
+        return np.convolve(noise, k/k.sum(), mode='same')
+
+    def ring(freq, decay, delay=0, rise=0):
+        freq *= colour
+        age = np.maximum(0., t-delay)
+        phase = freq*age - rise*(1-np.exp(-40*age))/40
+        return np.sin(math.tau*phase)*np.exp(-decay*age)
+
+    low, mid, high = soft(61), soft(21), soft(7)
+    grain = high-mid
+    body = mid-low
+    if name == 'drop':
+        # Impact, expanding bubble, smaller return splash and lapping tail.
+        x = .5*grain*np.exp(-96*t) + .24*body*np.exp(-14*t)
+        x += ring(1180, 24, .002, 839) + .36*ring(1540, 37, .068, 591)
+        x += .12*ring(1890, 38, .121, 590)
+    elif name == 'tap':
+        # A felted strike with short, unevenly spaced resonances.
+        x = .95*grain*np.exp(-139*t) + .46*body*np.exp(-75*t)
+        x += .54*ring(389, 37, rise=46) + .42*ring(905, 48) + .24*ring(1559, 79)
+    elif name == 'snap':
+        contact = np.exp(-151*t) + .5*np.exp(-189*np.abs(t-.026))
+        x = (grain+noise*.18)*contact
+        x += .37*ring(836, 89) + .25*ring(1710, 90, .019) + .17*ring(398, 73, .028)
+    elif name == 'paper':
+        # Crackle in several short clusters across the sweep of the page.
+        edges = np.zeros_like(t)
+        for pos in (.06, .19, .25, .47, .56, .69, .85):
+            edges += np.exp(-((u-pos)/rng.uniform(.019, .075))**2)
+        x = (grain*.8+body+.07*noise)*(.25+edges)*np.sin(math.pi*u)**.58
+    else:
+        # Sweep away from the listener by moving energy into darker bands.
+        bright = body*.5 + grain*.38 if name == 'sweep' else body*.65 + grain*.085
+        dark = low-soft(229)+body*.4
+        x = ((1-u)*bright+u*dark)*np.sin(math.pi*u)**1.75
+
+    # Short, diffuse early reflections sit behind the direct sound in mono.
+    y = x.copy()
+    for delay, strength in ((.009, .18), (.018, -.115), (.029, .073)):
+        lag = round(RATE*delay)
+        y[lag:] += x[:-lag]*strength
+    edge = 15 if name not in _SUSTAINED else round(.006*RATE)
+    y[:edge] *= np.linspace(0, 1, edge)
+    y[-edge:] *= np.linspace(1, 0, edge)
+    y /= np.max(np.abs(y))
+    if name in ('tap', 'snap'):
+        y = np.tanh(1.95*y)/np.tanh(1.95)
+    return y
+
+
+def _flow(event, bounds, tm, pcm, fps):
+    """Fit the body of an unpinned whoosh within its actual visible action."""
+    a, b = bounds
+    span = (b-a)/fps
+    length = min(DURATION[event['name']]*1.35, max(.12, .72*span), span)
+    n = round(length*RATE)
+    first, last = math.ceil(a+length*fps/2), math.floor(b-length*fps/2)
+    if first>last:
+        # A very short action may straddle a half-frame.
+        first = last = (a+b)//2
+    nominal = round(a+.44*(b-a))
+    nominal = min(last, max(first, nominal))
+    radius = round(.16*fps)
+    # Timing hints are relative to the shot. A pause must be audible in the
+    # waveform as well, so a stale or inaccurate hint cannot force a shift.
+    pauses = [(phrase['end'], phrase['end']+phrase['pause_ms']/1000)
+              for phrase in tm.get('delivery', {}).get('phrases', [])
+              if phrase.get('pause_ms', 0)>0]
+    frame_samples = RATE//fps
+    if a<0 or b*frame_samples>len(pcm):
+        raise ValueError('拟音动作超出旁白文件')
+    half = min(n//4, round(.045*RATE))
+
+    def evaluate(frame):
+        start = max(a*frame_samples, min(b*frame_samples-n, frame*frame_samples-n//2))
+        center = start+n//2
+        region = pcm[center-half:center+half].astype(float)
+        rms = math.sqrt(np.mean(region*region))
+        local = center/RATE-tm['start_frame']/fps
+        quiet = rms < 650
+        pause = quiet and any(left<=local<=right for left,right in pauses)
+        cost = 20*math.log10(max(180, rms))+1.25*abs(frame-nominal)-3*pause
+        return cost, frame, start, pause, quiet
+
+    _, frame, start, pause, quiet = min(evaluate(f) for f in range(
+        max(first, nominal-radius), min(last, nominal+radius)+1))
+    event.update(anchor_frame=frame, at=round(start/RATE, 6), duration=round(n/RATE, 6))
+    if quiet:
+        event['reason'] += '，重心放在句间停顿' if pause else '，重心放在人声较轻处'
+
+
+def _blend(pcm, event, seed, reference):
+    """Smooth dialogue ducking plus a look-ahead limiter on the effect only."""
+    dry = pcm.astype(float)
+    n = len(pcm)
+    effect = _layered(event['name'], n, seed)
+    def db(x):
+        return round(20*math.log10(max(1., float(x))/32768), 2)
+
+    def rms(x):
+        return math.sqrt(np.mean(x*x))
+
+    # Ten-millisecond RMS blocks with a little anticipation and a slower
+    # release. Keep consonants clear without gating the tail on every syllable.
+    block = RATE//100
+    chunks = np.pad(dry, (0, -n % block)).reshape(-1,block)
+    levels = np.sqrt(np.mean(chunks*chunks, axis=1))
+    envelope = np.maximum(levels,np.r_[levels[1:],0]*.84)
+    for i in range(1,len(envelope)):
+        envelope[i] = max(envelope[i], envelope[i-1]*.8)
+    env = np.interp(np.arange(n), block*(np.arange(len(levels))+.5), envelope)
+    depth = 5.5 if event['name'] in ('snap','tap') else 6.8
+    duck = 10**(-depth*np.clip((env-180)/max(1200,reference),0,1)/20)
+    # Bring soft details forward only in pauses. Limit both mean and peak.
+    nominal = min(.063*32768, max(700, .44*reference))
+    if event['name'] in ('air','sweep'):
+        nominal *= .78
+    effect *= min(.34*32768, nominal/rms(effect))
+    signal = effect*duck
+    room = np.maximum(0, 31600-np.abs(dry))
+    caps = np.minimum(1., room/np.maximum(np.abs(signal), 1.))
+    # The gain at each edge protects both adjacent blocks. Interpolating then
+    # cannot exceed the most restrictive sample in either block.
+    block = RATE//250
+    minima = np.pad(caps, (0, -n % block), constant_values=1).reshape(-1,block).min(axis=1)
+    edges = np.minimum(np.r_[1,minima],np.r_[minima,1])
+    limiter = np.interp(np.arange(n), np.arange(len(edges))*block, edges)
+    change = np.rint(signal*limiter)
+    if rms(change)<40:
+        return False
+    gain_db = db(32768*rms(signal)/rms(effect))
+    event.update(peak_dbfs=db(np.max(np.abs(change))), rms_dbfs=db(rms(change)),
+                 voice_dbfs=db(rms(dry)), duck_db=gain_db)
+    if gain_db<=-1:
+        event['reason'] += f'，随人声压低拟音 {-gain_db:g} dB'
+    pcm[:] = dry + change
+    return True
+
+
+def _reference(pcm, tm, fps):
+    """Use the upper quartile of the shot's 20 ms levels as a voice reference."""
+    start = tm['start_frame']*(RATE//fps)
+    end = round(tm['speech_end']*RATE)
+    window = pcm[start:end].astype(float)
+    block = RATE//50
+    levels = np.pad(window, (0, -len(window) % block)).reshape(-1,block)
+    rms = np.sqrt(np.mean(levels*levels, axis=1))
+    active = rms[rms>200]
+    return float(np.percentile(active, 75)) if len(active) else 3200.
+
+
+def mix(wav, scenes, timeline, cues, fps, *, enhanced=False):
     """Rebuild per-shot cues after motion binding, then mix once on top of manual Foley."""
     if len(scenes) != len(timeline) or len(scenes) != len(cues):
         raise ValueError('拟音的分镜与时间线不匹配')
@@ -193,7 +366,7 @@ def mix(wav, scenes, timeline, cues, fps):
             reserved.extend(tm['start_frame']/fps + e.get('at',0) for e in scene.get('effects',()))
         if not scene.get('beat'):
             continue
-        event = _event(scene, tm, cc, fps)
+        event = _event(scene, tm, cc, fps, enhanced=enhanced)
         if event:
             beat = scene['beat']
             priority = 10 if beat.get('sound','auto')!='auto' else _PRIORITY[beat['kind']]
@@ -210,6 +383,10 @@ def mix(wav, scenes, timeline, cues, fps):
     used = 0
     for priority, i, event in sorted(plans, key=lambda p:-p[0]):
         beat = scenes[i]['beat']
+        tm = timeline[i]
+        bounds = event.pop('_window', None)
+        if bounds:
+            _flow(event, bounds, tm, pcm, fps)
         at = event['at']
         if (priority < 10 and used >= budget or
                 any(abs(at-t) < (2.0 if priority==10 else 4.5) for t in reserved)):
@@ -219,7 +396,12 @@ def mix(wav, scenes, timeline, cues, fps):
         n = round(RATE*event['duration'])
         if start < 0 or start+n > len(pcm):
             raise ValueError('拟音位置超出旁白文件')
-        if not _overlay(pcm[start:start+n], event, i*131 + event['cue']):
+        seed = i*131 + event['cue']
+        if enhanced:
+            ok = _blend(pcm[start:start+n], event, seed, _reference(pcm, tm, fps))
+        else:
+            ok = _overlay(pcm[start:start+n], event, seed)
+        if not ok:
             _skip(beat, '低峰值余量，不叠加拟音')
             continue
         beat['sound_actual'] = event

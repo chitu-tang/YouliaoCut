@@ -77,7 +77,26 @@ class DirectorTest(unittest.TestCase):
             with patch.object(studio,'build',return_value=source) as create:
                 self.assertEqual(studio.main(['来个窗户小故事','--model','localdemo','--mode','local','-o',str(source)]),0)
                 self.assertIn('来个窗户小故事',fake.call_args.args[0])
-                self.assertEqual(create.call_args.args[1],story())
+                self.assertIn('智能配音与声音设计',fake.call_args.args[0])
+                self.assertEqual(create.call_args.args[1],dict(story(),dubbing={'mode':'auto'}))
+
+    def test_cli_dub_switch(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source=Path(folder)/'one'
+            plan=Path(folder)/'input.json'
+            plan.write_text(dumped(story()),encoding='utf-8')
+            args=['同一稿','--plan',str(plan),'-o',str(source)]
+            with patch.object(studio,'build',return_value=source) as create:
+                for switches,expected in [([], story()),(['--dub','off'],dict(story(),dubbing={'mode':'off'})),
+                                          (['--style','talk','--speaker','34'],
+                                           dict(story(),dubbing=dict(mode='auto',style='talk',speaker=34)))]:
+                    self.assertEqual(studio.main(args+switches),0)
+                    self.assertEqual(create.call_args.args[1],expected)
+                create.reset_mock()
+                with contextlib.redirect_stderr(io.StringIO()):
+                    for flags in [['--dub','off','--speaker','4'],['--dub','auto','--mode','say'],['--speaker','103']]:
+                        self.assertEqual(studio.main(args+flags),1)
+                create.assert_not_called()
 
     def test_existing_output(self):
         with tempfile.TemporaryDirectory() as folder:
