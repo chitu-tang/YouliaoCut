@@ -81,6 +81,11 @@ def _walk(nodes):
             yield from _walk(node['children'])
 
 
+def span(tm):
+    """Last moving frame, relative to the shot. A directed hold repeats that pose."""
+    return tm['end_frame'] - tm['start_frame'] - 1 - tm.get('hold_frames', 0)
+
+
 def bind(scene, tm=None, cues=None, fps=24):
     """Bind caption numbers in expanded diagrams. Before speech, estimate equal intervals."""
     if 'draw' not in scene:
@@ -108,7 +113,7 @@ def bind(scene, tm=None, cues=None, fps=24):
         if cues:
             # Retain the subtitle window in continuous time, aligned to the frame
             # convention in cut.frames. Clip trailing silent margins to the last frame.
-            length = max(1, tm['end_frame'] - tm['start_frame'] - 1)
+            length = max(1, span(tm))
             a = max(0, (cues[first-1]['start'] * fps - tm['start_frame']) / length)
             b = min(1, (cues[last-1]['end'] * fps - tm['start_frame']) / length)
         else:

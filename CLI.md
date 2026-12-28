@@ -2,6 +2,19 @@
 
 请先[安装](INSTALL.md)。在解压后的文件夹里执行 `sh youliao --quick` 可复刻蜡烛样片。有 `story.json` 时优先用它。也可以执行 `sh youliao --quick --plan examples/diagram.json` 试做剪纸示例。以上入口会把 MP4 和同名工程目录放进 videos。下文介绍自选模型及常规命令。
 
+## v0.8 智能导演
+
+新稿在根级开启 pacing。旧稿可加 `--pace auto`，由程序推断每镜用途，按配音和动作调整停留及拟音。语义删改需要助手先给备选短稿。用 `--pace report` 仅分析节奏，`--pace off` 关闭导演，`--no-accents` 关闭新增拟音。自动审片另行控制。原声和手工剪点仍用原声入口。见 [导演手册](PACING.md)。
+
+```sh
+sh youliao --quick --plan examples/pond.json
+sh youliao --quick --plan examples/pond.json --pace off
+sh youliao --quick --plan examples/pond.json --pace report --review report
+sh youliao --feedback "videos/本次的同名工程目录" "反馈1.json" "反馈2.json"
+```
+
+最后一条只在收到自愿保存的反馈后使用。换成实际路径，可接一份或多份，不要把同一反馈的复制件重复算进去。只输出到终端，不修改视频，不自动收集文件。导演台和手记对照实际导出，试看片仅在导演模式正式出片时提供。试看片意见对应影片指纹，改片后请重新试看。
+
 ## v0.7 审片与返修
 
 正式导出默认启用 `--review auto`。要保留剪法并检查，用 `--review report`。复刻旧稿需要跳过这步时用 `--review off`。不要和 `--preview`、`--check` 或组件查询一起用。初版在 review，交付版在 build，审片台可逐帧对照。可在分镜根级设置 auto_review。技术和创作复查的范围见 [REVIEW.md](REVIEW.md)。

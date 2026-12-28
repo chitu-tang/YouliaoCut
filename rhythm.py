@@ -62,7 +62,7 @@ def report(data,folder,info,preview):
         tm=scene['timing']
         i=scene['number']
         first=tm['start_frame']
-        last=tm['end_frame']-first-1
+        last=motion.span(tm)
         group=design.get('stage')
         carry=scene.get('bridge')
         parts=list(actions(scene['draw'],first,last))

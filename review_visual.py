@@ -64,7 +64,7 @@ def _box(node, center, scale):
 def _samples(scene, fps):
     tm = scene['timing']
     start, end = tm['start_frame'], tm['end_frame']
-    last = end-start-1
+    last = motion.span(tm)
     first = scene.get('transition_frames', 0)
     stop = last - math.ceil(scene.get('fade_out', 0)*fps)
     if stop < first:
@@ -91,7 +91,7 @@ def _samples(scene, fps):
 def _frame(scene, fps, j):
     tm = scene['timing']
     frame = tm['start_frame']+j
-    p = j/max(1, tm['end_frame']-tm['start_frame']-1)
+    p = min(1, j/max(1, motion.span(tm)))
     leaves, labels = [], {}
 
     def walk(nodes, path=(), origin=0j, axis=1+0j, mirror=False, entering=False):

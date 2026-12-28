@@ -12,7 +12,7 @@ import rhythm
 def _moving(scene, fps, lo, hi):
     """One long, explicit translation per shot. Ignore text, fine strokes and intentional holds."""
     start = scene['timing']['start_frame']
-    length = scene['timing']['end_frame'] - start - 1
+    length = motion.span(scene['timing'])
     windows = []
     for action in rhythm.actions(scene.get('draw', []), start, length):
         if (not action['usable'] or action['type'] not in ('orbit','slide','keys')

@@ -129,8 +129,8 @@ def resolve(scenes, times, fps):
         if any(x['kind']!='diagram' for x in (s,prev)) or prev.get('fade_out',0):
             s['bridge_note']='前镜淡出或素材类型不兼容'
             continue
-        last=times[i-1]['end_frame']-times[i-1]['start_frame']-1
-        length=times[i]['end_frame']-times[i]['start_frame']
+        last=motion.span(times[i-1])
+        length=motion.span(times[i])+1
         if length<8:continue
         ca,cb={},{}
         ranked=[]

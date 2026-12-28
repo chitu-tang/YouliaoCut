@@ -26,12 +26,12 @@ def inspect(info, media):
             continue
         tm = scene['timing']
         first = tm['start_frame']
-        last = tm['end_frame'] - first - 1
+        last = motion.span(tm)
         if last < 1:
             continue
         clear = first + scene.get('transition_frames', 0)
         # For entrance effects only: reserve a short still at the cut.
-        leave = first + last - math.ceil(fps * (scene.get('fade_out', 0)+.23))
+        leave = tm['end_frame'] - 1 - math.ceil(fps * (scene.get('fade_out', 0)+.23))
         for detail in rhythm.actions(scene['draw'], first, last):
             path = detail['path']
             node = node_at(scene, path)
@@ -51,7 +51,7 @@ def inspect(info, media):
             elif enter and length < need:
                 issue = ('motion_short', f'{name}只持续 {length} 帧，约 {length/fps:.2f} 秒，建议至少 {need} 帧')
             elif enter and b > leave and not node.get('off'):
-                left = max(0, first+last-b-round(fps*scene.get('fade_out',0)))
+                left = max(0, tm['end_frame']-1-b-round(fps*scene.get('fade_out',0)))
                 issue = ('motion_hold', f'{name}结束后离切镜或淡出只剩 {left} 帧')
             if not issue:
                 continue

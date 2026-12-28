@@ -86,7 +86,8 @@ def _node(nodes, path):
 def _render(scene, fps, j):
     tm=scene['timing']
     last=tm['end_frame']-tm['start_frame']-1
-    im=diagram.render(scene,j/fps,j/max(1,last))
+    active=motion.span(tm)
+    im=diagram.render(scene,min(j,active)/fps,min(1,j/max(1,active)))
     im=art.overlay(im,scene,scene['cues'],(tm['start_frame']+j)/fps)
     fade=scene.get('fade_out',0)
     if fade>0 and (last-j)/fps<fade:
@@ -121,7 +122,7 @@ def _visible(scene, paths, fps, cache):
         node.clear()
         node.update(op='circle',x=0,y=0,r=1,fill='none')
     tm=scene['timing']
-    last=tm['end_frame']-tm['start_frame']-1
+    last=motion.span(tm)
     sampled=set()
     for pos in (*PROBES,*_times(scene['draw'],paths)):
         j=max(scene['transition_frames'],round(last*pos))

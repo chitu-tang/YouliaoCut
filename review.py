@@ -128,8 +128,13 @@ def _guard(original, trial):
             any(x['end']!=y['start'] for x,y in zip(cb,cb[1:])) or
             any(x['end']<=x['start'] for x in cb)):
             raise ValueError('返修不可丢字、改字、跨镜或造成字幕交叠')
+        expected=a
+        if a.get('protected') and ca!=cb:
+            # Only a cue-derived window can legitimately change inside artwork.
+            expected=deepcopy(a)
+            motion.bind(expected,a['timing'],cb,trial['fps'])
         for path in a.get('protected',[]):
-            if review_motion.node_at(a,path)['children']!=review_motion.node_at(b,path)['children']:
+            if review_motion.node_at(expected,path)['children']!=review_motion.node_at(b,path)['children']:
                 raise ValueError('返修不可更改原画内部结构')
 
 
@@ -170,7 +175,10 @@ def process(data,folder,info,technical,verify,*,mode):
         shutil.copyfile(media/src,store/name)
     print('正在检查初版的声音、字幕、动作和画面…',flush=True)
     base,first=_inspect(data,info,media)
-    pending={k:v for k,v in first.items() if v['fix'] and mode=='auto'}
+    selected=folder/'selected.json'
+    directed=selected.exists() and data['pacing']['mode']=='auto'
+    locked={i for i,s in enumerate(data['scenes'],1) if s.get('beat',{}).get('lock')} if directed else set()
+    pending={k:v for k,v in first.items() if v['fix'] and mode=='auto' and v['shot'] not in locked}
     attempts=[]
     accepted=set()
     attempted=set()
@@ -188,7 +196,8 @@ def process(data,folder,info,technical,verify,*,mode):
                 _guard(base,trial)
                 # Cache entries are content-addressed, including the preceding frame/bridge.
                 shutil.copytree(media/'.segments',dest/'.segments')
-                staged=cut.run(folder/'project.json',dest,height=info['height'],revisit=(media,trial))
+                staged=cut.run(selected if selected.exists() else folder/'project.json',
+                               dest,height=info['height'],revisit=(media,trial),paced=directed)
                 _guard(base,staged)
                 test=verify(dest,staged)
                 _,post=_inspect(data,staged,dest)

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN" data-film="__FILM_SHA256__">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>友聊剪辑 · 试看片</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{--ink:#133238;--green:#006957;--soft:#e2efe7;--gray:#516768;--line:#cad7cf;--gold:#f7b852}
+body{margin:0 auto;padding:0 20px 42px;max-width:958px;color:var(--ink);background:#faf8f2;font:16px/1.65 system-ui,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+header,.row,.bar,footer{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap}
+header,.bar,footer{justify-content:space-between}
+header{padding:16px 0;margin-bottom:18px;border-bottom:1px solid var(--line)}
+header b{font-size:18px;letter-spacing:-.03em}
+header b:before{content:"▶";display:inline-grid;place-content:center;margin:0 11px 0 6px;border-radius:50%;width:26px;height:26px;background:var(--green);color:white;box-shadow:-6px 0 var(--gold);font-size:11px;vertical-align:3px}
+#step{font-weight:650;color:var(--green);font-size:14px}
+video{display:block;width:100%;aspect-ratio:16/9;max-height:54vh;max-height:54svh;object-fit:contain;background:#101e32}
+figure{margin:0;border-radius:16px;overflow:hidden;background:var(--line)}
+#progress{height:5px;background:var(--gold);width:0}
+h1,h2,p{margin:0}
+h1,h2{font-size:clamp(22px,3vw,30px);line-height:1.45;letter-spacing:-.03em;text-wrap:balance}
+main{margin-top:20px}
+p{margin:6px 0 17px;color:var(--gray)}
+button,textarea{border:1px solid #b4c5bb;font:inherit;color:var(--ink)}
+button{padding:9px 20px;min-height:44px;background:transparent;border-radius:28px;font-weight:610;cursor:pointer}
+button:hover{background:var(--soft)}
+button.main{background:var(--green);color:white;border-color:var(--green)}
+button.main:hover{background:#0d463c}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+button:disabled{opacity:.5;cursor:default}
+#ask button{flex:1 1 0;min-width:128px;background:#f3f7f2;color:var(--green);border-color:#83a89e}
+#ask button:hover{color:white;background:var(--green)}
+.bar{margin:8px 0 0;min-height:44px}
+button.link{border:0;font-size:14px;padding:6px 10px;color:var(--green)}
+small,footer,time{font-size:14px;color:var(--gray)}
+time{min-width:48px;text-align:right}
+footer{margin-top:27px;padding-top:15px;border-top:1px solid var(--line)}
+label{font-weight:630}
+textarea{width:100%;resize:vertical;background:#fffefa;border-radius:12px;margin:8px 0 10px;display:block;padding:9px 12px}
+#record{display:block;margin:16px 0;padding:12px 18px;background:var(--soft);border-radius:10px;color:#194e45;white-space:pre-wrap}
+#err{color:#8e321b}
+@media(max-width:580px){body{padding:0 14px 30px}header{padding:11px 0;margin-bottom:14px}main{margin-top:14px}.row{gap:9px}.actions button{flex:1 1 130px;padding:9px 12px}.actions button.main{flex-basis:100%}#ask button{flex-basis:100%}.bar{gap:4px}button.link{padding:6px}footer{margin-top:20px}p{font-size:15px}}
+</style>
+<header><b>YouliaoCut</b><span id="step">试看片</span></header>
+<figure>
+<video id="film" playsinline preload="auto" disablepictureinpicture disableremoteplayback aria-label="试看片" src="build/film.mp4"></video>
+<div id="progress"></div>
+</figure>
+<div class="bar">
+ <div class="row"><button class="link" id="audio" type="button">静音</button><time id="time">00:00</time></div>
+ <button class="link" id="reset" type="button" hidden>清空重来</button>
+</div>
+<main aria-live="polite">
+<section id="ready">
+<h1>按你平时看视频的习惯来。</h1>
+<p>只说真实感受就好。想停的时候可以停。</p>
+<button class="main" id="start" type="button">从头播放</button>
+</section>
+<section id="watch" hidden>
+<div class="row actions"><button id="pause" class="main" type="button">暂停</button><button id="leave" type="button">就看到这里</button></div>
+</section>
+<section id="ask" hidden>
+<h2 tabindex="-1" id="question">看到这里，你想继续看吗？</h2>
+<p>按第一感觉选一个。只有“继续看”会接着播放。</p>
+<div class="row actions">
+<button data-choice="continue" type="button">继续看</button>
+<button data-choice="leave" type="button">先看到这里</button>
+<button data-choice="clear" type="button">已经懂了</button>
+</div>
+</section>
+<section id="done" hidden>
+<h2 id="thanks">谢谢你试看片。</h2>
+<output id="record"></output>
+<label for="reason" id="prompt">为什么停在这里？</label> <small>可跳过，最多 160 字</small>
+<textarea id="reason" rows="2" maxlength="160" placeholder="写下你刚才的感受，不用留姓名。"></textarea>
+<div class="row"><button class="main" type="button" id="save">保存本次反馈为 JSON</button><small id="saved"></small></div>
+</section>
+<p role="alert" id="err"></p>
+</main>
+<footer>本页不上传、不追踪。只有点击保存才会下载文件，刷新或重来会清空页面上的反馈。<br>一份反馈只代表一次选择，不能当作完播率。</footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), film=$('film'), labels={continue:'继续看',leave:'先看到这里',clear:'已经懂了'};
+let state='ready', opening='', record=null, timer=0;
+function show(next){
+  state=next;
+  for(const id of ['ready','watch','ask','done'])$(id).hidden=id!==next;
+  $('reset').hidden=next==='ready';
+  $('step').textContent={ready:'试看片',watch:'正在试看',ask:'开场感受',done:'本次反馈'}[next];
+  if(next!=='watch')cancelAnimationFrame(timer);
+}
+function clock(sec){
+  const pad=n=>String(n).padStart(2,'0');
+  return pad(Math.floor(sec/60))+':'+pad(Math.floor(sec%60));
+}
+function draw(){
+  $('time').textContent=clock(film.currentTime);
+  $('progress').style.width=(film.duration?100*film.currentTime/film.duration:0)+'%';
+}
+function check(){
+  draw();
+  if(state!=='watch'||opening||!Number.isFinite(film.duration))return;
+  const boundary=Math.min(3,Math.max(film.duration/2,film.duration-.25));
+  if(film.currentTime>=boundary){
+    show('ask');
+    film.pause();
+    film.currentTime=boundary;
+    draw();
+    $('question').focus({preventScroll:true});
+  }
+}
+function track(){
+  cancelAnimationFrame(timer);
+  check();
+  if(state==='watch'&&!film.paused)timer=requestAnimationFrame(track);
+}
+function play(){
+  show('watch');
+  $('err').textContent='';
+  film.play().catch(e=>{
+    if(state!=='watch'||e.name==='AbortError')return;
+    if(film.error)fail();
+    else{$('pause').textContent='继续播放';$('err').textContent='浏览器暂停了播放，请点击继续播放。'}
+  });
+}
+function finish(finished){
+  const seconds=Number((finished?film.duration:film.currentTime).toFixed(3));
+  show('done');
+  film.pause();
+  record={version:1,film:document.documentElement.dataset.film,opening:opening||'leave',seconds,reason:'',finished};
+  $('thanks').textContent=finished?'看完了，谢谢你。':'谢谢你，停在这里就好。';
+  $('record').textContent='开场选择　'+labels[record.opening]+'\n'+(finished?'播放结束':'停止位置')+'　'+clock(seconds)+'（'+seconds.toFixed(3)+' 秒）';
+  $('prompt').textContent=finished?'哪一段最让你有感觉？':opening==='clear'?'哪一处让你看懂了？':'为什么停在这里？';
+  $('save').disabled=!/^[0-9a-f]{64}$/i.test(record.film);
+  if($('save').disabled)$('err').textContent='缺少本片标识，请从完整导出的工程打开试看片。';
+}
+function fail(){
+  $('err').textContent='视频无法播放。请完整解压工程，保留相邻的 build 文件夹，再用支持 MP4 的浏览器打开本页。';
+  $('start').disabled=true;
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='watch')film.pause()});
+film.addEventListener('error',fail);
+if(film.error)fail();
+film.addEventListener('timeupdate',check);
+film.addEventListener('playing',()=>{
+  if(state!=='watch'){film.pause();return;}
+  $('pause').textContent='暂停';track();
+});
+film.addEventListener('pause',()=>{$('pause').textContent='继续播放';cancelAnimationFrame(timer)});
+film.addEventListener('ended',()=>{
+  if(state!=='watch')return;
+  check();
+  if(state==='watch')finish(true);
+});
+$('start').onclick=()=>{film.currentTime=0;play()};
+$('pause').onclick=()=>film.paused?play():film.pause();
+$('audio').onclick=()=>{
+  film.muted=!film.muted;
+  $('audio').textContent=film.muted?'恢复声音':'静音';
+};
+$('leave').onclick=()=>finish(false);
+for(const b of document.querySelectorAll('[data-choice]')){
+  b.onclick=()=>{
+    if(state!=='ask')return;
+    opening=b.dataset.choice;
+    if(opening==='continue')play();
+    else finish(false);
+  };
+}
+$('reset').onclick=()=>{
+  show('ready');
+  film.pause();film.currentTime=0;
+  opening='';record=null;
+  $('reason').value='';$('saved').textContent='';$('err').textContent='';
+  $('record').textContent='';draw();
+  $('start').focus({preventScroll:true});
+};
+$('reason').oninput=()=>{$('saved').textContent=''};
+$('save').onclick=()=>{
+  if(!record)return;
+  record.reason=$('reason').value.trim();
+  const file=new Blob([JSON.stringify(record,null,2)+'\n'],{type:'application/json'});
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(file);link.download='试看反馈-'+record.film.slice(0,8)+'.json';
+  document.body.appendChild(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  $('saved').textContent='已请求下载到本机。';
+};
+</script></html>

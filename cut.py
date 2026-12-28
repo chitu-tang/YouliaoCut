@@ -77,7 +77,8 @@ def movie_frames(path,scene,n,fps,preview=False):
 
 def frames(scene,tm,cues,fps,base,custom,preview=False,*,incoming=None,tail=None,prior=None):
     n=tm['end_frame']-tm['start_frame']
-    ks=[int((n-1)*.7)] if preview else range(n)
+    active=motion.span(tm)
+    ks=[int(active*.7)] if preview else range(n)
     kind=scene['kind']
     if kind=='image':
         with Image.open(local(base,scene['image'])) as src:
@@ -91,8 +92,8 @@ def frames(scene,tm,cues,fps,base,custom,preview=False,*,incoming=None,tail=None
             s['video_start']=scene.get('video_start',0)+ks[0]/fps
         video=movie_frames(local(base,s['video']),s,len(ks),fps,preview)
     for j in ks:
-        t=j/fps
-        p=j/max(1,n-1)
+        t=min(j,active)/fps
+        p=min(1,j/max(1,active))
         if kind=='video':
             try:im=next(video)
             except ValueError:
@@ -101,7 +102,7 @@ def frames(scene,tm,cues,fps,base,custom,preview=False,*,incoming=None,tail=None
                 im=next(video)
         elif kind=='diagram':
             if prior and scene.get('bridge') and j<scene['transition_frames']:
-                im=bridge.instant(prior[0],scene,j,n-1,fps,prior[1])
+                im=bridge.instant(prior[0],scene,j,active,fps,prior[1])
             else:
                 im=diagram.render(scene,t,p)
         elif kind in ('bed','dog','kitchen'):
@@ -161,7 +162,7 @@ def preview_sheet(samples,out):
         name='storyboard.jpg' if not first else f'storyboard-{first//14+1}.jpg'
         page.save(out/name,quality=90,subsampling=0)
 
-def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,version='',revisit=None):
+def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,version='',revisit=None,paced=False):
     path=Path(path).resolve()
     if not path.is_file():raise ValueError('找不到输入文件。要把一句选题做成片，请用 youliao 入口，详见 README.md。')
     base=path.parent
@@ -186,19 +187,28 @@ def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,
         s.pop('protected',None)
     if revisit is None:
         timeline,wav=prepare(scenes,base,out,fps,mode,voice,data.get('track'))
+        if paced:
+            import pacing
+            timeline=pacing.retime(scenes,timeline,wav,fps)
     else:
         import review
         previous,edits=revisit
         timeline,wav=review.restore(previous,edits,out,scenes,fps)
     for s,tm in zip(scenes,timeline):
-        s['transition_frames']=transitions.count(s,fps,tm['end_frame']-tm['start_frame'])
+        s['transition_frames']=transitions.count(s,fps,motion.span(tm)+1)
     env=quiet_times(wav)
-    mixed=wav if mode=="silent" else foley.mix(wav,scenes,timeline,fps)
     cues=([captions(s,tm,env,fps) for s,tm in zip(scenes,timeline)] if revisit is None
           else [s['cues'] for s in edits['scenes']])
+    if paced and revisit is None:
+        pacing.sustain(cues,timeline,fps)
     for s,tm,cc in zip(scenes,timeline,cues):
         if s['kind']=='diagram':motion.bind(s,tm,cc,fps)
     bridge.resolve(scenes,timeline,fps)
+    if paced:
+        import soundstage
+        mixed=soundstage.mix(wav,scenes,timeline,cues,fps)
+    else:
+        mixed=wav if mode=="silent" else foley.mix(wav,scenes,timeline,fps)
     full=[row for section in cues for row in section]
     if not full or any(r['start']>=r['end'] for r in full) or any(a['end']>b['start'] for a,b in zip(full,full[1:])):
         raise ValueError('字幕时间异常，请检查文案长度、marks 与音源')
@@ -236,7 +246,7 @@ def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,
                 key+=media_digests[source]
             previous=prior=None
             if s.get('bridge'):
-                prior=(scenes[i-1],timeline[i-1]['end_frame']-timeline[i-1]['start_frame']-1)
+                prior=(scenes[i-1],motion.span(timeline[i-1]))
                 key+=json.dumps(prior,sort_keys=True)
             elif s['transition_frames']:
                 previous=(cache/parts[-1]).with_suffix('.png')

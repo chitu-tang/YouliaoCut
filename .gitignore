@@ -1,6 +1,6 @@
 __pycache__/
 *.py[cod]
-.venv/
+.venv
 .env*
 .DS_Store
 build*/
@@ -13,7 +13,7 @@ private/
 *.m4a
 *.srt
 timeline.json
-.runtime/
+.runtime
 episodes/
 runs/
 *.onnx

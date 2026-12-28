@@ -22,10 +22,11 @@ import director
 import editorial
 import growth
 import rhythm
+import pacing
 import plan
 import visual
 
-VERSION='0.7.0'
+VERSION='0.8.0'
 ROOT=Path(__file__).resolve().parent
 
 
@@ -90,12 +91,17 @@ def build(topic,data,out,mode='auto',height=1080,preview=False,voice=None,*,memo
     if out.exists():raise FileExistsError(f'目录已存在，请另选输出名称以保留原版 {out}')
     memory=memory or growth.Session()
     if 'library' in data:data=memory.resolve(data)
-    data=branding.resolve(data)
+    source=branding.resolve(data)
+    data,decisions=pacing.prepare(source)
     out.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out.parent,prefix='.youliao-') as scratch:
         folder=Path(scratch)/'episode'
         folder.mkdir()
-        write_json(folder/'project.json',data)
+        write_json(folder/'project.json',source)
+        selected=folder/'project.json'
+        if decisions:
+            selected=folder/'selected.json'
+            write_json(selected,data)
         (folder/'topic.txt').write_text(topic+'\n',encoding='utf-8')
         review=editorial.check(data)
         notes,sources=editorial.report(data,review)
@@ -104,7 +110,8 @@ def build(topic,data,out,mode='auto',height=1080,preview=False,voice=None,*,memo
         (folder/'sources.txt').write_text('\n\n'.join(sources)+'\n',encoding='utf-8')
         (folder/'script.txt').write_text('\n\n'.join(s['text'] for s in data['scenes'])+'\n',encoding='utf-8')
         media=folder/'build'
-        info=cut.run(folder/'project.json',media,height=height,mode=mode,preview=preview,voice=voice)
+        paced=bool(decisions and data['pacing']['mode']=='auto')
+        info=cut.run(selected,media,height=height,mode=mode,preview=preview,voice=voice,paced=paced)
         appraisal=None
         if not preview:
             result=verify(media,info)
@@ -115,6 +122,9 @@ def build(topic,data,out,mode='auto',height=1080,preview=False,voice=None,*,memo
         sheets(info,folder)
         selection=visual.report(data,folder,info)
         rhythm_stats=rhythm.report(data,folder,info,preview)
+        if decisions:
+            measures=pacing.report(folder,source,info,preview,decisions)
+            if not preview:result['pacing']=measures
         memory.trace(data,info)
         if not preview:
             if appraisal:result['review']=appraisal
@@ -160,6 +170,7 @@ def export_quick(path):
 
 
 def arguments(argv):
+    if argv is None:argv=sys.argv[1:]
     p=argparse.ArgumentParser(prog='youliao',description='给一个选题，生成有画面、有解说、可重剪的中文视频。')
     p.add_argument('topic',nargs='?',help='用引号括起一句选题')
     p.add_argument('--version',action='version',version=VERSION)
@@ -177,18 +188,25 @@ def arguments(argv):
     p.add_argument('--quick',action='store_true',help='一键出片。读取 --plan、当前目录的 story.json 或随包蜡烛示例，保存到 videos')
     p.add_argument('--legacy',action='store_true',help='仅为早期无编导记录的旧 --plan 工程启用兼容模式')
     p.add_argument('--check',action='store_true',help='仅检查 --plan 给出的图形、字幕及项目')
+    p.add_argument('--pace',choices=pacing.MODES,help='导演节奏 auto 优化、report 只分析、off 关闭；旧稿默认关闭')
+    p.add_argument('--no-accents',action='store_true',help='关闭新增拟音，保留原有手工音效')
     p.add_argument('--review',choices=['auto','report','off'],help='正式导出自动审片返修 auto，report 只检查，off 保留旧剪法')
     p.add_argument('--preview',action='store_true',help='输出插画、分镜、旁白及字幕，跳过视频编码')
     p.add_argument('--mode',choices=['auto','local','say'],default='auto',help='有声模式，自动、离线普通话或 macOS 朗读')
     p.add_argument('--voice',help='macOS 系统音色，配合 --mode say')
     p.add_argument('--height',type=int,choices=(720,1080),default=1080)
     p.add_argument('-o','--output',type=Path,help='新建的单期文件夹，默认 episodes 下按时间命名')
+    p.add_argument('--feedback',nargs='+',type=Path,metavar='路径',help='传入一个工程目录和一份或多份试看片反馈 JSON，单独运行')
     args=p.parse_args(argv)
+    if args.feedback:
+        if len(args.feedback)<2 or len(argv)!=len(args.feedback)+1 or argv[0]!='--feedback':
+            p.error('请单独用 --feedback 工程文件夹 反馈.json，可加多份反馈文件')
+        return args
     if args.review and (args.library or args.find is not None or args.refresh_library or args.preview or args.check):
         p.error('--review 只用于正式导出')
     if args.library or args.find is not None or args.refresh_library:
         if any([args.topic,args.quick,args.plan,args.check,args.preview,args.output,args.legacy,
-                args.ai,args.model,args.voice,args.channel is not None]):
+                args.ai,args.model,args.voice,args.channel is not None,args.pace,args.no_accents]):
             p.error('请将查看组件库和制作视频分开执行')
         return args
     if args.quick:
@@ -208,7 +226,15 @@ def arguments(argv):
 
 
 def main(argv=None):
-    args=arguments(argv)
+    args=arguments(sys.argv[1:] if argv is None else argv)
+    if args.feedback:
+        import audience
+        try:
+            print(audience.summary(args.feedback[0],args.feedback[1:]))
+            return 0
+        except (OSError,ValueError,TypeError,IndexError,KeyError,AttributeError,OverflowError,RecursionError) as exc:
+            print('无法汇总反馈。'+str(exc),file=sys.stderr)
+            return 1
     try:
         if args.library or args.find is not None or args.refresh_library:
             growth.catalog(args.find,args.refresh_library)
@@ -233,11 +259,20 @@ def main(argv=None):
             if not engine:
                 raise ValueError('尚未选择编导。把这个文件夹和选题交给 AI 助手读 SKILL.md，或加 --model 已安装的本地模型名，或明确选择 --ai codex。')
             data=director.direct(args.topic,engine,args.model,memory=memory)
+        if args.no_accents and not args.pace and 'pacing' not in data:
+            raise ValueError('新拟音只在导演节奏中启用，旧稿无需 --no-accents')
+        data=pacing.configure(data,args.pace,args.no_accents)
         if memory.active:memory.summary()
         if args.channel is not None or args.check:
             data=branding.resolve(data,args.channel)
         print(editorial.summary(editorial.check(data, required=not args.legacy)),flush=True)
         if args.check:
+            data,decisions=pacing.prepare(data)
+            if decisions:
+                for d in decisions:
+                    if d['candidate']:
+                        state='采用短稿' if d['used'] else '保留原稿'
+                        print(f"第 {d['shot']} 镜    {state}    {d['trim_reason']}")
             _,rows=visual.design(data)
             for row in rows:
                 note='    配音后核对跟随 '+'、'.join(row['follow_candidates']) if row.get('follow_candidates') else ''
