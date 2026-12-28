@@ -21,5 +21,8 @@
 单期也可以说「这期署名小满的放映室」或者「这期不署名」。
 双击「视觉组件库.html」可以离线看十种动效。成片的同名文件夹内有视觉手记。
 
+以后在同一个解压文件夹继续做新题。能复用的原创图形会保存在「我的组件库」中。
+双击其中的「打开组件库.html」浏览。想知道本期复用了什么，打开「组件记录.txt」。
+
 完整说明 https://github.com/chitu-tang/YouliaoCut
 两款平台 https://github.com/chitu-tang/YouliaoCut/blob/main/PLATFORMS.md

@@ -20,10 +20,11 @@ import cut
 import diagram
 import director
 import editorial
+import growth
 import plan
 import visual
 
-VERSION='0.4.0'
+VERSION='0.5.0'
 ROOT=Path(__file__).resolve().parent
 
 
@@ -82,10 +83,12 @@ def verify(out,info):
                 audio_seconds=float(a['duration']),sha256=cut.digest(movie))
 
 
-def build(topic,data,out,mode='auto',height=1080,preview=False,voice=None):
+def build(topic,data,out,mode='auto',height=1080,preview=False,voice=None,*,memory=None):
     """Create a new episode. Publish its directory atomically only after verification."""
     out=Path(out).resolve()
     if out.exists():raise FileExistsError(f'目录已存在，请另选输出名称以保留原版 {out}')
+    memory=memory or growth.Session()
+    if 'library' in data:data=memory.resolve(data)
     data=branding.resolve(data)
     out.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out.parent,prefix='.youliao-') as scratch:
@@ -104,6 +107,7 @@ def build(topic,data,out,mode='auto',height=1080,preview=False,voice=None):
         media=folder/'build'
         info=cut.run(folder/'project.json',media,height=height,mode=mode,preview=preview,voice=voice)
         selection=visual.report(data,folder,info)
+        memory.trace(data,info)
         if not preview:
             result=verify(media,info)
             result['editorial']=review
@@ -112,6 +116,12 @@ def build(topic,data,out,mode='auto',height=1080,preview=False,voice=None):
             print(f"音画技术检查通过。{result['diagrams']} 个图解镜头，{result['captions']} 条字幕，{result['seconds']} 秒。")
         if out.exists():raise FileExistsError(f'目标已存在 {out}')
         folder.rename(out)
+    # Publish first. A failed render or even a failed rename must never grow the library.
+    if memory.active:
+        try:
+            memory.finish(out,None if preview else result['sha256'])
+        except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as exc:
+            print('导出已保留。组件复核或本地画册未全部完成，请检查组件记录。',exc,file=sys.stderr)
     return out
 
 
@@ -144,6 +154,11 @@ def arguments(argv):
     p=argparse.ArgumentParser(prog='youliao',description='给一个选题，生成有画面、有解说、可重剪的中文视频。')
     p.add_argument('topic',nargs='?',help='用引号括起一句选题')
     p.add_argument('--version',action='version',version=VERSION)
+    lib=p.add_mutually_exclusive_group()
+    lib.add_argument('--library',action='store_true',help='列出本机积累的组件和同义名')
+    lib.add_argument('--find',metavar='物件名',help='查询一件自绘组件和局部尺寸')
+    lib.add_argument('--refresh-library',action='store_true',help='根据本机库里的文件重建离线画册')
+    lib.add_argument('--no-library',action='store_true',help='本次不读取也不更新组件库，需自含图形')
     p.add_argument('--ai',choices=['ollama','codex'],help='已配置的本机 Ollama 或明确选用的 Codex CLI')
     p.add_argument('--model',help='本地 Ollama 模型名')
     p.add_argument('--plan',type=Path,help='当前 AI 助手按 SKILL.md 写出的 JSON，- 表示标准输入')
@@ -159,6 +174,11 @@ def arguments(argv):
     p.add_argument('--height',type=int,choices=(720,1080),default=1080)
     p.add_argument('-o','--output',type=Path,help='新建的单期文件夹，默认 episodes 下按时间命名')
     args=p.parse_args(argv)
+    if args.library or args.find is not None or args.refresh_library:
+        if any([args.topic,args.quick,args.plan,args.check,args.preview,args.output,args.legacy,
+                args.ai,args.model,args.voice,args.channel is not None]):
+            p.error('请将查看组件库和制作视频分开执行')
+        return args
     if args.quick:
         if args.ai or args.output or args.check or args.preview or args.model or args.voice or args.mode=='say':
             p.error('--quick 只用于已有分镜的本地出片，请勿另选编导、预览或输出目录')
@@ -178,6 +198,10 @@ def arguments(argv):
 def main(argv=None):
     args=arguments(argv)
     try:
+        if args.library or args.find is not None or args.refresh_library:
+            growth.catalog(args.find,args.refresh_library)
+            return 0
+        memory=growth.Session(enabled=not args.no_library)
         if args.quick:
             args.plan=args.plan or quick_plan(Path.cwd())
             print('这次使用的分镜文件为', args.plan, flush=True)
@@ -188,7 +212,7 @@ def main(argv=None):
             else:
                 if args.plan.stat().st_size>director.MAX_BYTES:raise ValueError('分镜文件超过 2 MB')
                 raw=args.plan.read_text(encoding='utf-8-sig')
-            data=director.unpack(raw,legacy=args.legacy)
+            data=director.unpack(raw,legacy=args.legacy,memory=memory)
             if args.quick:
                 args.topic=args.topic or data.get('editorial',{}).get('topic') or data['title']
                 print(f"正在制作《{data['title']}》，请等到出现“成片已保存”再关闭窗口。",flush=True)
@@ -196,7 +220,8 @@ def main(argv=None):
             engine=args.ai or os.getenv('YOULIAO_AI') or ('ollama' if args.model else '')
             if not engine:
                 raise ValueError('尚未选择编导。把这个文件夹和选题交给 AI 助手读 SKILL.md，或加 --model 已安装的本地模型名，或明确选择 --ai codex。')
-            data=director.direct(args.topic,engine,args.model)
+            data=director.direct(args.topic,engine,args.model,memory=memory)
+        if memory.active:memory.summary()
         if args.channel is not None or args.check:
             data=branding.resolve(data,args.channel)
         print(editorial.summary(editorial.check(data, required=not args.legacy)),flush=True)
@@ -208,7 +233,7 @@ def main(argv=None):
             return 0
         out=args.output or Path('episodes')/datetime.now().strftime('%Y%m%d-%H%M%S-%f')
         try:
-            path=build(args.topic,data,out,args.mode,args.height,args.preview,args.voice)
+            path=build(args.topic,data,out,args.mode,args.height,args.preview,args.voice,memory=memory)
         except Exception:
             if not args.plan or str(args.plan)=='-':
                 with tempfile.NamedTemporaryFile('w',dir='.',prefix='draft-',suffix='.json',encoding='utf-8',delete=False) as f:

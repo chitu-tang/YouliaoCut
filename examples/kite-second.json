@@ -1,0 +1,15 @@
+{
+  "title": "空中的朋友",
+  "editorial":{"mode":"story","topic":"两只风筝在空中交朋友的故事","question":"谁先问好？","audience":"爱看故事的小朋友","premise":"风筝会说话的虚构故事","angle":"主动向新朋友打招呼","counterpoint":"也许另一方也想开口","discarded":"不加入多余角色","voice":"温暖轻快"},
+  "visual_design":true,
+  "library":{"朋友":{"query":"小燕风筝"}},
+  "scenes":[
+    {"role":"example","text":"有两只风筝，一只往左飞，一只往右飞。",
+      "visual":{"query":"两只风筝迎面相遇","reason":"让两条轨迹在中间会合。"},
+      "draw":[{"op":"use","name":"朋友","x":337,"y":370,"dx":395,"dy":74,"turn":16,"spin":-3},{"op":"use","name":"朋友","x":1580,"y":610,"dx":-401,"dy":-72,"turn":-19,"flip":true}]},
+    {"role":"example","text":"你也在等风吗？我在等你一起飞。",
+      "visual":{"query":"一问一答的对话气泡","params":{"heading":"第一次打招呼","pair":["你也在等风吗？","我在等你一起飞。"]}}},
+    {"role":"view","text":"这下，天空里有了一对新朋友。",
+      "visual":{"query":"结尾回扣两只风筝","params":{"heading":"一起飞吧","picture":[{"op":"use","name":"朋友","x":-90,"y":-16,"turn":18,"scale":0.52},{"op":"use","name":"朋友","x":90,"y":21,"turn":-16,"scale":0.52}]}}}
+  ]
+}

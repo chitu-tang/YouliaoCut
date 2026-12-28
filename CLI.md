@@ -2,7 +2,18 @@
 
 请先[安装](INSTALL.md)。在解压后的文件夹里执行 `sh youliao --quick` 可复刻蜡烛样片。有 `story.json` 时优先用它。也可以执行 `sh youliao --quick --plan examples/diagram.json` 试做剪纸示例。以上入口会把 MP4 和同名工程目录放进 videos。下文介绍自选模型及常规命令。
 
-## v0.4 自动视觉设计与署名
+## v0.5 本机自绘组件库
+
+```sh
+sh youliao --library
+sh youliao --quick --plan examples/kite-first.json
+sh youliao --find 小燕风筝
+sh youliao --quick --plan examples/kite-second.json
+```
+
+这两次示范用同一目录。第一条自动收入新物件，第二条不含风筝图元，默认从库里按别名匹配。使用 `--refresh-library` 从现有 JSON 重建画册。`--no-library` 在检查、预览和导出时都能禁止本次访问，但需要自含图形的工程。详见 [跨期复用说明](GROWTH.md)。
+
+## 自动视觉设计与署名
 
 ```sh
 sh youliao --check --plan examples/visual.json

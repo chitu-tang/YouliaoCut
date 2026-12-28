@@ -1,0 +1,25 @@
+{
+  "title": "第一封风的来信",
+  "editorial": {"mode":"story","topic":"讲一个春天放风筝的小故事","question":"怎样看见风？","audience":"刚学会放风筝的小朋友","premise":"以风写信为虚构设定","angle":"风筝的尾巴能替风说话","counterpoint":"风也可以吹动树叶","discarded":"省去配角，突出风筝","voice":"轻声讲故事"},
+  "visual_design": true,
+  "library": {"信使":{"query":"燕尾风筝","tags":["小燕风筝"],"mode":"new"}},
+  "symbols": {
+    "信使": [
+      {"op":"curve","points":[[0,36],[12,114],[-88,64],[-85,119]],"stroke":"gold","width":6,"spin":8},
+      {"op":"poly","points":[[-153,-69],[0,-95],[153,-69],[85,63],[0,15],[-85,63]],"fill":"coral","stroke":"ink","width":6},
+      {"op":"poly","points":[[-153,-69],[0,-20],[153,-69],[0,-95]],"fill":"gold"},
+      {"op":"poly","points":[[-85,63],[0,-20],[85,63],[0,20]],"fill":"cream"},
+      {"op":"line","points":[[0,-95],[0,43]],"stroke":"ink","width":4},
+      {"op":"circle","x":0,"y":-20,"r":14,"fill":"mint","stroke":"ink","width":4}
+    ]
+  },
+  "scenes": [
+    {"role":"question","text":"小满想给风写信。可风住在哪儿呢？",
+      "visual":{"query":"开场提问，风筝摇摆","params":{"heading":"风住在哪儿？","picture":[{"op":"use","name":"信使","turn":-8,"spin":15}]}}},
+    {"role":"example","text":"风筝顺着线，跑到了屋顶上面。",
+      "visual":{"query":"风筝向上飞，从小屋旁飞向远处","reason":"完整画面表现飞行的方向。"},
+      "draw":[{"op":"rect","x":350,"y":687,"w":250,"h":219,"fill":"cream"},{"op":"poly","points":[[165,586],[350,442],[535,586]],"fill":"coral"},{"op":"rect","x":350,"y":690,"w":98,"h":94,"fill":"ink"},{"op":"use","name":"信使","x":702,"y":556,"dx":770,"dy":-284,"turn":17,"spin":-27}]},
+    {"role":"view","text":"尾巴一抖，风的回信就到了。",
+      "visual":{"query":"收尾回扣飞起的风筝","params":{"heading":"风回信啦","picture":[{"op":"use","name":"信使","turn":-4,"spin":12}]}}}
+  ]
+}

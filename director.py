@@ -33,6 +33,7 @@ def brief(topic):
 此单次模型入口不具备外部查证能力，只做计算题或明确要求的虚构故事。涉及现实考证、人物、外部事实或统计，请返回 {{"blocked":"请让有公开检索能力的助手在项目中读 SKILL.md，完成来源核查。"}}，不要编造文献或改成故事。
 根对象包含 title、editorial、visual_design（设为 true）、scenes。只有用户本次明确要署名才加 channel，默认整个工程省略该字段。editorial 包括 mode（math 或 story）、topic（原题）、question（具体问题）、audience、premise（核查假设）、angle（主张）、counterpoint（替代解释）、discarded（删改理由）、voice（口吻），均为非空单行文字。每镜 role 填 question、example、math 或 view。虚构故事不用 math。算术题须有根数组 math_checks，每项如 {{"scene":3,"expression":"5+1","template":"总共读了{{n}}页。"}}。scene 从 1 开始。template 必须完整照抄该镜口播，含标点，仅把待验整数替换为 {{n}}。expression 只含四则、数字、括号，结果为整数。独立复算。非整数可换单位。
 每镜 text 是普通话口播，数字和公式用自然中文读法。安排 5 到 9 镜，合计约 160 到 260 汉字。少用抽象口号，第一镜看见问题，结尾给出可以记住的答案。
+把可重复使用的原创通用道具画成以原点为中心的 symbols，镜头用 use 放置、缩放和移动。每个可收录的图形都在根级 library 登记，如 {{"伞":{{"query":"雨伞","tags":["umbrella"]}}}}。每个键都要在 symbols 提供本期画法。程序会优先使用本地匹配结果，没有就采用本期画法。只登记你本次原创、没有文字和隐私的完整通用物件。名称和别名 1 至 24 个中英文字符，同义称呼可省略。不登记整幕和标题。
 至少 2 镜 kind 为 diagram，根据新题材从几何图元开始画具体物体，用运动、标注或颜色展示推导。不要只罗列文字。全部镜头 kind 为 diagram，每镜写 visual.query，描述可见对象和动作。独立绘图时用同级的 draw 并给 visual.reason，不放 params。组件镜头只填 visual.params，不填 draw。两镜以上原创绘图，用全画幅 draw 或组件局部插画。支持的组件示例如下，将内容换成本题，自动检索会按动作及参数匹配。
 {component_examples()}每镜可加 emphasis 字符串数组和手切 captions 数组，必须与原文一致。不要输出任何音视频文件路径。
 图形规范如下
@@ -69,7 +70,7 @@ def _plain(t):
     return ''.join(re.findall(r'[^\W_]|(?<=\d)\.(?=\d)|[%‰]|[+-](?=\s*\d)', t))
 
 
-def unpack(raw, *, legacy=False):
+def unpack(raw, *, legacy=False, memory=None):
     if len(raw.encode('utf-8'))>MAX_BYTES:raise ValueError('分镜文件超过 2 MB')
     raw=raw.lstrip('\ufeff').strip()
     if raw.startswith('```') and raw.endswith('```'):
@@ -78,6 +79,11 @@ def unpack(raw, *, legacy=False):
     if not isinstance(d,dict):raise ValueError('应提供 JSON 对象')
     if d.get('blocked'):raise RuntimeError('编导需要更多资料。'+str(d['blocked'])[:300])
     if DENIED.intersection(d):raise ValueError('AI 选题模式不加载外部素材，请使用已有素材的剪辑入口')
+    if 'library' in d:
+        if memory is None:
+            from growth import Session
+            memory=Session()
+        d=memory.resolve(d)
     original=d
     d=diagram.expand(d)
     _string(d.get('title'),'title',80)
@@ -167,7 +173,7 @@ def codex(prompt):
         return job.stdout
 
 
-def direct(topic,engine,model):
+def direct(topic,engine,model,*,memory=None):
     prompt=brief(topic)
     if engine=='ollama':
         raw=ollama(prompt,model)
@@ -176,7 +182,8 @@ def direct(topic,engine,model):
         raw=codex(prompt)
     else:raise ValueError('请选择已配置的编导助手，或通过 --plan 交给当前 AI 助手处理')
     def offline(answer):
-        data = unpack(answer)
+        if memory is not None:memory.active=False
+        data = unpack(answer,memory=memory)
         if data['editorial']['mode'] == 'research':
             raise RuntimeError('单次模型入口无法核读原文，请让有检索能力的助手按 SKILL.md 编导。')
         return data

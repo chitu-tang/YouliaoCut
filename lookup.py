@@ -83,7 +83,7 @@ def search(term):
     conn = http.client.HTTPSConnection(HOST, timeout=15)
     try:
         conn.request('GET', '/works?' + params,
-                     headers={'Accept': 'application/json', 'User-Agent': 'YouliaoCut/0.4'})
+                     headers={'Accept': 'application/json', 'User-Agent': 'YouliaoCut/0.5'})
         response = conn.getresponse()
         if response.status != 200:
             raise ValueError(f'Crossref 返回 HTTP {response.status}。未跟随跳转，请稍后重试或改用公开检索。')
