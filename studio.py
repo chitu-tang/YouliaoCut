@@ -28,7 +28,7 @@ import plan
 import visual
 import mix
 
-VERSION='0.12.0'
+VERSION='0.13.0'
 ROOT=Path(__file__).resolve().parent
 
 
@@ -151,6 +151,9 @@ def build(topic,data,out,mode='auto',height=1080,preview=False,voice=None,*,memo
             if not preview:result['pacing']=measures
         if dubbing.enabled(data):
             recording=dubbing.report(folder,info,preview)
+            if data['dubbing'].get('emotion'):
+                import emotion
+                recording['performance']=emotion.export(folder,info,preview)
             if not preview:result['dubbing']=recording
         memory.trace(data,info)
         if not preview:
@@ -208,6 +211,10 @@ def arguments(argv):
     lib.add_argument('--no-library',action='store_true',help='本次不读取也不更新组件库，需自含图形')
     p.add_argument('--vision',action='store_true',help='启用已安装的本机中文图文模型，按配音选片段，需 --media')
     p.add_argument('--install-vision',action='store_true',help='单独下载并核验中文图文模型，约 191 MB')
+    p.add_argument('--emotion',action='store_true',help='启用情绪导演和逐镜复听，使用 --mode doubao 或 --mode local')
+    batch=p.add_mutually_exclusive_group()
+    batch.add_argument('--fresh-batch',metavar='编号',help='每镜都重新调用豆包，须用新批次编号，隐含 --emotion')
+    batch.add_argument('--resume-batch',metavar='编号',help='仅接续同一份稿件、表演与音色的指定批次')
     p.add_argument('--natural',action='store_true',help='更连贯的本机中文配音，保留旧模式供比较')
     p.add_argument('--media',type=Path,metavar='目录',help='只从此目录匹配已核权的素材，启用混合剪辑')
     p.add_argument('--own-media',action='store_true',help='声明指定目录内无说明的文件全部为本人拍摄且已确认可用，按文件名匹配')
@@ -240,6 +247,14 @@ def arguments(argv):
     if args.install_vision:
         if len(argv)!=1:p.error('请单独执行 --install-vision')
         return args
+    if args.fresh_batch is not None or args.resume_batch is not None:
+        if args.mode!='doubao':p.error('新配和续做批次只支持 --mode doubao')
+        from doubao_directed import batch_name
+        try:batch_name(args.fresh_batch if args.fresh_batch is not None else args.resume_batch)
+        except ValueError as e:p.error(str(e))
+        args.emotion=True
+    if args.emotion and (args.dub=='off' or args.mode=='say' or args.voice or args.library or args.refresh_library or args.find is not None):
+        p.error('情绪导演需要本机普通话或豆包语音 3.0')
     if args.vision and not args.media:p.error('--vision 需要 --media 指定一个已核对的目录')
     if args.natural and (args.dub=='off' or args.mode not in ('local','auto') or args.voice):
         p.error('--natural 只用于本机智能配音')
@@ -335,6 +350,8 @@ def _run(args,secret):
             data=director.direct(args.topic,engine,args.model,memory=memory)
         if args.dub=='off' and (args.speaker is not None or args.style):
             raise ValueError('关闭智能配音后不需要指定新音色或语气')
+        if not isinstance(data.get('dubbing',{}),dict):
+            raise ValueError('请核对 dubbing 配音设置')
         cloud=None
         dub_mode=args.dub
         if args.mode=='doubao':
@@ -345,7 +362,12 @@ def _run(args,secret):
                        doubao_approval=args.approve_doubao,credential=secret)
         if args.speaker is not None or args.style or (not args.plan and 'dubbing' not in data):
             dub_mode=dub_mode or 'auto'
-        extra={'natural':True} if args.natural else {}
+        if args.emotion:
+            data=dict(data,dubbing=dict(data.get('dubbing',{}),emotion=True))
+        directed=data.get('dubbing',{}).get('emotion')
+        if directed and cloud:
+            cloud.update(fresh_batch=args.fresh_batch,resume_batch=args.resume_batch)
+        extra={'natural':True} if args.natural or (directed and args.mode in ('auto','local')) else {}
         data=dubbing.configure(data,dub_mode,args.speaker,args.style,**extra)
         if dubbing.enabled(data) and (args.mode=='say' or args.voice):
             raise ValueError('使用系统朗读时请加 --dub off')
@@ -375,13 +397,20 @@ def _run(args,secret):
                 mix.explain(report)
             dub=dubbing.compile_plan(data)
             if cloud:
-                import doubao
-                doubao.quote(data['scenes'],cloud['doubao_voice'])
+                if dub and dub.get('emotion'):
+                    import doubao_directed
+                    doubao_directed.quote(data['scenes'],dub,cloud['doubao_voice'],args.fresh_batch,args.resume_batch)
+                else:
+                    import doubao
+                    doubao.quote(data['scenes'],cloud['doubao_voice'])
             elif dub:
                 from mandarin import Frontend
                 from voice_model import MODEL
                 reader=Frontend(MODEL) if (MODEL/'tokens.txt').is_file() else None
                 for i,item in enumerate(dub['items'],1):
+                    if item.get('direction'):
+                        d=item['direction']
+                        print(f"本机表演计划 {i:02}  {d['emotion']}  {d['speed']:.2f}  {d['instruction']}")
                     for note in item['warnings']:print('复听提示',i,note)
                     if reader:
                         for part in item['groups']:reader.encode(part['text'],dub['readings'])

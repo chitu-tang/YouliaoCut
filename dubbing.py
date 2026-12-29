@@ -53,7 +53,9 @@ def configure(source,mode=None,speaker=None,style=None,*,natural=False):
     if not natural and 'dubbing' not in source and mode is None and speaker is None and style is None:
         return source
     opt=source.get('dubbing',{})
-    _fields(opt,'mode style speaker speed readings natural','dubbing')
+    _fields(opt,'mode style speaker speed readings natural emotion','dubbing')
+    if type(opt.get('emotion',False))!=bool:
+        raise ValueError('dubbing.emotion 必须是布尔值')
     if type(natural)!=bool or type(opt.get('natural',False))!=bool:
         raise ValueError('dubbing.natural 只接受 true 或 false')
     opt=dict(opt)
@@ -132,7 +134,7 @@ def _script(scene,style,index):
     starts=_lines(scene)
     where=f'第 {index} 镜 delivery'
     spec=scene.get('delivery',{})
-    _fields(spec,'tone speed focus reason cues',where)
+    _fields(spec,'tone speed focus reason cues acting',where)
     _check_note(spec,where)
     reason=spec.get('reason','')
     if not isinstance(reason,str) or len(reason)>180 or reason and not reason.isprintable():
@@ -256,6 +258,9 @@ def compile_plan(data):
     if natural:
         cfg['natural']=True
         cfg['items']=[_join(item,s) for item,s in zip(items,data['scenes'])]
+    if opt.get('emotion'):
+        import emotion
+        emotion.attach(cfg,data['scenes'])
     return cfg
 
 
@@ -344,7 +349,13 @@ def _takes(engine,config,item):
     sid=config['sid']
     natural=config.get('natural',False)
     base=(NATURAL_RATES.get(sid,1.04) if natural else RATES.get(sid,1.2))
-    def rate(g):return max(.78,min(1.55,g['speed']*config['speed']*base))
+    # The free engine cannot take a natural-language instruction. Use the
+    # directed pace, preserving a little of the contour within each line.
+    def rate(g):
+        pace=g['speed']
+        if 'direction' in item:
+            pace=item['direction']['speed']*(1+.35*(pace-1))
+        return max(.78,min(1.55,pace*config['speed']*base))
     text=''.join(g['text'] for g in groups)
     if (natural and item.get('contextual') and 1<len(groups)<=6 and len(text)<=62
             and all(END.search(g['text'][-1:]) for g in groups[:-1])):
@@ -423,6 +434,12 @@ def prepare(scenes,out,fps,config,*,performer=None):
                 print(f'配音 {i:02}/{len(scenes)}    {len(item["groups"])} 句',flush=True)
                 try:take,delivery=perform(engine,config,item) if performer is None else performer(item)
                 except (ValueError,RuntimeError) as exc:raise ValueError(f'第 {i} 镜配音未完成。{exc}') from exc
+                if 'direction' in item:
+                    delivery['direction']=item['direction']
+                    if performer is None:
+                        import hashlib
+                        delivery['take']=dict(source='local',model=delivery.get('engine','Kokoro'),
+                                              audio_sha256=hashlib.sha256(take.tobytes()).hexdigest())
                 end=frame*(RATE//fps)+len(take)
                 pause=s.get('pause',.65 if i==len(scenes) else .18)
                 last=math.ceil((end+round(pause*RATE))/(RATE//fps))
@@ -457,6 +474,8 @@ def report(folder,info,preview):
         shots.append(dict(shot=i,start=round(start,6),end=round(tm['end_frame']/fps,6),text=s['text'],
                      phrases=groups,delivery=' → '.join(dict.fromkeys(r['tone'] for r in groups)),
                      reason=detail['reason'],warnings=issues,sound=sound))
+        if 'direction' in detail:
+            shots[-1].update(direction=detail['direction'],take=detail['take'])
         if 'alignment' in detail:
             shots[-1]['alignment']=detail['alignment']
     summary=dict(shots=len(shots),phrases=sum(len(r['phrases']) for r in shots),
@@ -466,6 +485,11 @@ def report(folder,info,preview):
     record=dict(title=info['title'],preview=preview,engine=first.get('engine','Kokoro 中文 1.1'),speaker=first['speaker'],
                 sid=first['sid'],style=first['style'],fps=fps,seconds=round(info['frames']/fps,6),
                 summary=summary,shots=shots,warnings=[])
+    if first.get('direction'):
+        record['emotion']=True
+        record['warnings'].append('逐镜情绪是导演意图，请到复听台听实际效果。')
+        if 'voice_id' not in first:
+            record['warnings'].append('本机只执行连读、停顿、重音和语速，不能直接执行自然语言表演指令。')
     if first.get('natural'):
         record['natural']=True
         record['warnings'].append('本机连读不做后期移调。语气由标点、上下文、语速和音量共同影响。停顿数只统计额外插入的静音。')

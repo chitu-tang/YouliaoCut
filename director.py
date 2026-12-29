@@ -38,7 +38,7 @@ def brief(topic):
 每镜另加 material 描述可见的对象、场景和景别，例如 {{"query":"岸边仰望天空的橘猫特写","prefer":"auto","moment":"calm"}}。用 moment 描述运动需要，可取 auto、active、calm、settle、impact。按字幕换画面可写 1 至 6 项数组，每项加 cue，从第 1 条起按字幕序号递增。让图文模型自行选择来源和入点，不填 id 或 in。明确要求的连续动作填 action。可用 prefer 为 auto、photo、footage、screen、draw、component。遇到数字、推理和原理时用 component。图片不要扭曲成动物动作，动作缺素材就借视线和下一镜暗示；不得编造已找到的素材。每镜保留可离线使用的图解或插画备选。
 至少 2 镜 kind 为 diagram，根据新题材从几何图元开始画具体物体，用运动、标注或颜色展示推导。不要只罗列文字。为保证无素材也能出片，备用镜头用 diagram，每镜写 visual.query，描述可见对象和动作。独立绘图时用同级的 draw 并给 visual.reason，不放 params。组件镜头只填 visual.params，不填 draw。两镜以上原创绘图，用全画幅 draw 或组件局部插画。支持的组件示例如下，将内容换成本题，自动检索会按动作及参数匹配。
 {component_examples()}每镜可加 emphasis 字符串数组和手切 captions 数组，必须与原文一致。不要输出任何音视频文件路径。
-新稿加根级 dubbing 对象，按以下配音手册设计每镜语气。
+新稿加根级 dubbing 对象，按以下配音手册设计每镜语气。可在 delivery.acting 中写 emotion（不超过16字）、instruction（一句能表演的中文指导，不超过72字）、speed（0.88至1.12）。听众、当下情绪、停在哪里和语气变化写入指导，text 里只含实际口播，不写标签。不要指定服务或授权费用。
 {(ROOT/'DUBBING.md').read_text(encoding='utf-8')}
 新稿加根级 pacing 对象，含 mode（auto）、question（观众期待解开的悬念）和 payoff（在哪里揭晓什么）。各镜加 beat，包含 kind（hook、question、show、explain、turn、answer、close 选一个）、focus（具体看哪一处变化）、cue（核心动作对应的字幕号，从 1 开始）、sound（默认 auto，可选 off）。开场直接给观众能看到的问题，别寒暄。在 answer 镜给出答案，结尾回扣。非事实非计算的铺垫过长时，另在 beat.short 提供更精简的 text、同条数的 captions 和删减原因 why，先核对语义与动作，不能改数字和限定词。详见以下节奏手册。
 {(ROOT/'PACING.md').read_text(encoding='utf-8')}

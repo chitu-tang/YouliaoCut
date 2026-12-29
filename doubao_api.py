@@ -171,21 +171,34 @@ def _read(response, secret=''):
     raise SeedError("未收到正常结束事件，请先核实调用状态。")
 
 
-def synthesize(text, voice_id, api_key):
+def synthesize(text, voice_id, api_key, *, direction=None, session_id=None, request_id=None):
     """Return MP3 bytes and a list of word alignments, possibly empty."""
     if not isinstance(text, str) or not text.strip() or len(text) > 10000:
         raise SeedError("请提供 1 到 10000 个字符的稿件。")
     if voice_id not in _VOICES:
         raise SeedError("仅支持自带的两种 3.0 预置音色。")
     validate_key(api_key)
-    body = json.dumps({
+    payload = {
         "text": text,
         "model_id": "doubao-seed-tts-3.0",
         "enable_subtitle": True,
         "output_format": {"format": "mp3", "sample_rate": 24000},
-    }).encode("ascii")
+    }
+    if direction is not None:
+        # 3.0 expression controls are separate from spoken text. Never forward
+        # the entire direction map or credentials as voice settings.
+        instruction=direction.get('instruction')
+        speed=direction.get('speed')
+        if (not isinstance(instruction,str) or not instruction.strip() or len(instruction)>100
+                or not instruction.isprintable() or type(speed) not in (int,float) or not .88<=speed<=1.12):
+            raise SeedError('表演指令或语速无效。尚未发送。')
+        payload.update(voice_settings=dict(instructions=[instruction],speed=speed),
+                       enable_inline_tag=False,language_code='zh')
+        if session_id:
+            payload['session_id']=str(uuid.UUID(session_id))
+    body = json.dumps(payload,allow_nan=False).encode("ascii")
     path = "/api/v3/text-to-speech/%s/streaming" % quote(voice_id, safe="")
-    request_id = str(uuid.uuid4())
+    request_id = str(uuid.UUID(request_id)) if request_id else str(uuid.uuid4())
     try:
         # HTTPSConnection uses certificate and hostname validation by default.
         # A 3xx response is handled as an error, never a second request.

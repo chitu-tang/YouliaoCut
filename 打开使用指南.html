@@ -20,6 +20,8 @@ h1,h2,p,figure{margin:0}
 h1{font-size:clamp(34px,4.1vw,58px);font-weight:800;line-height:1.24;letter-spacing:-.04em;margin:12px 0 18px}
 h2{font-size:24px;margin:0 0 13px}
 p,figcaption{color:var(--muted)}
+article p+p{margin-top:13px}
+article p strong{color:var(--ink)}
 .kicker{color:var(--deep);font-weight:700;font-size:14px;letter-spacing:.08em}
 figcaption{font-size:14px;margin-top:9px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 video{width:100%;aspect-ratio:16/9;display:block;border-radius:18px;background:#111c31}
@@ -50,7 +52,7 @@ footer{border-top:1px solid var(--rule);padding:22px 0 36px}
 <section>
 <div><div class="kicker">新手指南　/　第一条短片</div>
 <h1>说一句选题，<br>做一条短片。</h1>
-<p>先双击「智能选镜」，看电脑怎么剪《月亮》。再把自己的选题发给 AI 助手，用包里的方法写稿、做分镜。无需另装其他 Skill。也可以先播放这里的蜡烛动画。<a href="视觉组件库.html">看十种动效 ↗</a></p></div>
+<p>先双击「情绪导演」，听听《月亮》里小鱼两次问话的语气。再把自己的选题发给 AI 助手，用包里的方法写稿、做分镜。无需另装其他 Skill。也可以先播放这里的蜡烛动画。<a href="视觉组件库.html">看十种动效 ↗</a></p></div>
 <figure><video controls playsinline preload="metadata" src="demo/candles.mp4" poster="demo/cover.jpg" aria-label="两根蜡烛，有声样片，已内嵌中文字幕"></video>
 <figcaption><span>两根蜡烛　·　55 秒　·　普通话配音</span><a href="demo/candles.mp4">单独打开视频 ↗</a></figcaption></figure>
 </section>
@@ -58,32 +60,39 @@ footer{border-top:1px solid var(--rule);padding:22px 0 36px}
 <div>
 <h2><span class="num">1</span>双击安装，试做《月亮》</h2>
 <p>回到刚才解压的文件夹。基础工具约需 2 GB 空间，选镜模型另需约 191 MB。保持联网，按系统双击下面的文件。</p>
-<table><tbody><tr><th>苹果电脑</th><td>智能选镜.command</td></tr><tr><th>Windows x64</th><td>智能选镜.cmd</td></tr></tbody></table>
-<p>首次会下载工具和模型。直接用随包分镜、2 段视频和 5 张照片做《谁碰碎了月亮？》，不用 AI 账号。等窗口出现「成片已保存」，打开 <strong>videos</strong>，双击最新的 <strong>MP4</strong>。</p>
+<table><tbody><tr><th>苹果电脑</th><td>情绪导演.command</td></tr><tr><th>Windows x64</th><td>情绪导演.cmd</td></tr></tbody></table>
+<p><strong>输入 1，首选豆包语音 3.0。</strong> 使用温柔淑女音色，需要火山引擎账号和同一项目的 API Key。新请求可能扣费。核对待发旁白、表演指令和估算费用，同意后再输入大写 YES，按提示在本机窗口粘贴密钥。<a href="#doubao">怎么开通？</a></p>
+<p><strong>输入 2，免费本机普通话。</strong> 不用账号或密钥。直接回车可退出。</p>
+<p>没有 story.json 时，使用随包素材和八镜分镜试做《谁碰碎了月亮？》。等窗口出现「成片已保存」，打开 <strong>videos</strong>，双击最新的 <strong>MP4</strong>。</p>
 </div>
 <div>
 <h2><span class="num">2</span>选一个助手，发出你的选题</h2>
 <nav aria-label="选择电脑端助手"><button aria-pressed="true">WorkBuddy</button><button aria-pressed="false">豆包工作</button><button aria-pressed="false">其他助手</button></nav>
 <p id="where" aria-live="polite">新建本地任务，点输入框左下角「选择分组」，选择刚才解压的 YouliaoCut 文件夹。</p>
 <div class="prompt">
-<textarea id="idea" aria-label="要发给助手的话" rows="4">请读随包 SKILL.md，讲一个小鱼以为月亮一直跟着它的睡前故事，用随包素材智能选镜、用本机普通话连读，做好后给我 MP4、选镜台和配音台。</textarea>
+<textarea id="idea" aria-label="要发给助手的话" rows="5">读随包 SKILL.md，用随包素材和情绪导演讲个小鱼以为月亮一直跟着它的睡前故事，用豆包语音 3.0，先让我核对旁白和费用，再出片并附复听台。</textarea>
 <div class="actions"><small id="result" role="status">可以把小鱼的故事换成自己的选题。</small><button id="copy">复制这句话</button></div>
 </div>
-<p>新题需要能读写本机文件、运行程序的助手编导。粘贴给它。等它做完，在回复里打开新片，或到 <strong>videos</strong> 找最新的 MP4。</p>
+<p>想免费配音，把涉及豆包和费用的部分改成「用免费本机配音」。<strong>不要把密钥发给助手。</strong></p>
+<p>新题需要能读写本机文件、运行程序的助手编导。把上面的话粘贴给它。等它做完，在回复里打开新片，或到 <strong>videos</strong> 找最新的 MP4。</p>
 </div>
 </article>
-<details open><summary>它为什么选这段？声音怎么调？</summary>
-<p>打开 <strong>videos</strong> 里与 MP4 同名的文件夹。双击<strong>选镜台.html</strong>，看看雨滴那一镜有哪些备选，最后用了哪一段。对照旁白听听切点。图文相似度方便比较，仍要检查画面有没有讲对故事。<a href="VISION.md">选镜指南 ↗</a></p>
-<p>双击<strong>配音台.html</strong>，先听旁白，再听混音。随包《月亮》用本机普通话 33 号音色连读，仍有合成音。可以让助手用 19 号读同一段再比较。<a href="NATURAL.md">换声音 ↗</a></p></details>
+<details open><summary>怎么听出问话和讲故事的区别？</summary>
+<p>打开 <strong>videos</strong> 里与 MP4 同名的文件夹，双击<strong>复听台.html</strong>。听开头「谁把月亮碰碎了」，再听结尾「能再下一滴雨吗」。前一句是刚吓了一跳，后一句带着一点期待。程序会提示哪些片段值得重听，是否像真人仍由你判断。</p>
+<p>打开<strong>配音台.html</strong>，先听旁白，再听混音。打开<strong>选镜台.html</strong>，看看雨滴那一镜有哪些备选，最后用了哪一段，拟音和画面有没有对上。<a href="EMOTION.md">情绪导演 ↗</a>　<a href="VISION.md">选镜指南 ↗</a></p></details>
+<details><summary>整集重新录，不想复用旧声音？</summary>
+<p>普通豆包出片会复用条件匹配的缓存。可告诉助手「请按 EMOTION.md，用豆包语音 3.0 给《月亮》八镜全部重新配音，不复用旧录音。先给我看费用，完成后附配音凭证和复听台。」每镜各请求一次。若中途断开，请先核对用量，再请助手接续同一批次。</p>
+<p>在同名工程中可用<strong>配音凭证.json</strong>核对录音来源。若想改用「悠悠君子 3.0」，先核对新清单和费用。试本机声音时可让助手按 <a href="NATURAL.md">本机连读说明</a> 换声。</p></details>
 <details><summary>想用自己的照片和视频智能选镜？</summary>
 <p>在主文件夹新建「我的素材」，放入这期要用的画面。告诉助手来源和许可，让它按 <a href="MIX.md">素材说明</a> 核对授权，给每件素材配好说明文件，例如「雨滴.mp4」和「雨滴.mp4.json」。让助手把新分镜存为主目录的 <strong>story.json</strong>。已有旧稿时先另存。</p>
-<p>双击「智能选镜」会优先读这份分镜和「我的素材」，只选有合格授权说明的素材。要重做随包《月亮》，先把主目录的 story.json 移到别处。</p></details>
-<details><summary>想沿用「混合出片」，按素材说明剪辑？</summary>
+<p>双击「情绪导演」优先读这份分镜。有「我的素材」时只选有合格授权说明的文件，没有这个目录时用分镜自带画面。要重做随包《月亮》，先把主目录的 story.json 移到别处。</p></details>
+<details><summary>想沿用「智能选镜」或「混合出片」？</summary>
+<p>双击「智能选镜」用原有本机连读和智能选镜。有 story.json 时需准备「我的素材」，没有时用 v0.12 的《月亮》分镜。</p>
 <p>双击「混合出片」，Mac 选 .command，Windows 选 .cmd。没有 story.json 时会用旧版分镜和随包素材做《谁碰碎了月亮？》。打开 videos 里的成片，进入同名目录，双击「素材导演台.html」看切点。</p>
 <p>做自己的片子时，在主包新建「我的素材」，放入你有权使用的视频和照片。告诉助手“读 SKILL.md 和 MIX.md，按这期的内容选画面，用本机配音，缺画面先自己画”。若是本人拍摄且确认可用，可直接告诉助手。<a href="MIX.md">混剪说明</a></p></details>
-<details><summary>想换成豆包语音 3.0？</summary>
-<p>先在火山引擎<a href="https://console.volcengine.com/speech/new/setting/activate?projectName=default">开通管理</a>中查看「语音合成 3.0」和可用额度，在同一项目准备好<a href="https://console.volcengine.com/speech/new/setting/apikeys?projectName=default">豆包语音 API Key</a>。回到主文件夹，双击「验证豆包API」试一句。Mac 选 .command，Windows 选 .cmd。密钥只在本机终端提示时粘贴，输入时不显示字符，别发给助手。</p>
-<p>想先试做短片，把 examples 文件夹里的 moonlight.json 复制到主目录，改名为 story.json。已有同名稿件请先备份。也可以告诉助手「读 SKILL.md，用豆包语音讲个小鱼找月亮的故事，把分镜存为 story.json，先估算费用」。核对文件后双击「豆包出片」。确认发送的旁白和费用后再合成，可能消耗额度或扣费。想在本机配音，仍用「一键出片」。<a href="DOUBAO.md">试音与排错 ↗</a></p></details>
+<details id="doubao"><summary>怎样开通豆包语音 3.0？</summary>
+<p>在火山引擎<a href="https://console.volcengine.com/speech/new/setting/activate?projectName=default">开通管理</a>中查看「语音合成 3.0」和可用额度，在同一项目准备好<a href="https://console.volcengine.com/speech/new/setting/apikeys?projectName=default">豆包语音 API Key</a>。回到主文件夹，双击「情绪导演」选 1。密钥只在本机终端提示时粘贴，输入时不显示字符。</p>
+<p>也可双击「验证豆包API」单独试一句，可能产生额外费用。原「豆包出片」入口仍可用已有的 story.json 出片。若提示权限不足或请求状态不明，请核对控制台，不要重复扣费。<a href="DOUBAO.md">试音与排错 ↗</a></p></details>
 <details open><summary>试试智能配音和导演</summary><p>告诉助手「读 SKILL.md，用 examples/pond.json 做一期谁碰碎了月亮」。成片旁有个同名文件夹。双击「配音台.html」，选一句话，切换干声、混音和成片。告诉助手哪句话想换个语气，重新生成一版。双击「导演台.html」，看看哪句话删了、哪幅画多停了一会儿，听听水滴落下的声音。双击「试看片.html」，开场三秒后自己选要不要继续。页面不上传反馈。</p></details>
 <details><summary>出片后怎么知道它改了什么？</summary><p>电脑会先做一版，检查画面和声音，尝试修复，再复检。打开 videos 里和成片同名的文件夹，双击「审片台.html」，点记录即可查看修改前后同一帧。初版保留在 review 文件夹。还要听听读音、核对事实。<a href="REVIEW.md">详细说明 ↗</a></p></details>
 <details open><summary>怎样让插画跟着讲解动起来？</summary><p>正常说出选题就行。助手会安排不同物件一起出现，根据旁白决定动作时间，跨镜跟随同一个物件。想试试，告诉助手「用 examples/flight.json 做一次纸飞机短片」。再打开视频同名文件夹里的「编排手记.txt」和「节拍核验.jpg」。</p></details>
@@ -92,10 +101,11 @@ footer{border-top:1px solid var(--rule);padding:22px 0 36px}
 <details><summary>想做一道需要查资料的题？</summary><p>让能搜索和阅读网页的助手打开主包。说出选题，助手会找材料和反例，区分事实与观点。出片后，打开 videos 里与视频同名的文件夹，双击「编导手记.txt」看每条证据和删改理由。引用与观点仍需复核。</p></details>
 <details><summary>助手只能给文件，不能运行程序怎么办？</summary><p>让助手按 SKILL.md、DIRECTING.md、GROWTH.md、VISUAL.md、COMPONENTS.md 和 DRAW.md 给出完整的自绘分镜文件 story.json。放在「一键出片」旁边，旧稿请先备份移走。再双击一次。没有 story.json 时双击「一键出片」会重新做蜡烛样片。</p></details>
 <details><summary>第一次使用时，为什么会弹出提示？</summary><p>安装需要联网下载配音和剪辑工具。请核对文件来源、程序和目录后按需授权，不要关闭系统保护。若下载失败，网络恢复后可重试。苹果芯片 Mac 已实测，其他系统及两款助手的账号权限请以实际运行为准。</p></details>
-<details><summary>需要额外购买服务或上传录音吗？</summary><p>用随包分镜试做《月亮》和蜡烛无需付费，本机选镜、配音和剪辑不会上传素材。新题目需要你自己的 AI 助手，可能消耗助手额度。对话按对应平台规则处理，别发敏感资料。这个页面只播放包内视频，修改后的文字只在本页临时保留。</p></details>
+<details><summary>需要额外购买服务或上传录音吗？</summary><p>「情绪导演」选 2 可在本机免费试做《月亮》，「一键出片」可免费做蜡烛。选 1 合成新旁白时，待发文字、表演指令、合成参数和鉴权信息会发往火山引擎，可能消耗额度或扣费。配音无需上传原片或自己的录音。新题目需要你自己的 AI 助手，可能消耗助手额度。对话按对应平台规则处理，别发敏感资料。这个页面只播放包内视频，修改后的文字只在本页临时保留。</p></details>
 </main>
-<footer><span>友聊剪辑　·　0.12.0</span><a href="https://github.com/chitu-tang/YouliaoCut/blob/main/PLATFORMS.md">查看两款助手的技能导入步骤 ↗</a></footer>
+<footer><span>友聊剪辑　·　0.13.0</span><a href="https://github.com/chitu-tang/YouliaoCut/blob/main/PLATFORMS.md">查看两款助手的技能导入步骤 ↗</a></footer>
 <script>
+document.querySelector('a[href="#doubao"]').onclick = () => { document.getElementById('doubao').open = true; };
 const tips = [document.querySelector('#where').textContent,'点「新工作任务」，选「本地电脑」，点「项目 → 通过本地文件夹创建项目」，选择 YouliaoCut 文件夹。','用能读写本地文件、运行程序的助手打开 YouliaoCut 文件夹。确认它能读到 SKILL.md。'];
 const tabs = document.querySelectorAll('nav button');
 tabs.forEach((b, i) => b.onclick = () => {

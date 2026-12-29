@@ -132,7 +132,7 @@ def main():
             jobs=[pool.submit(subprocess.run,cmd,check=True) for cmd in (legacy,current)]
             for job in jobs:job.result()
         if not args.check:
-            (BIN.parent / "ready").write_text("0.12.0\n", encoding="utf-8")
+            (BIN.parent / "ready").write_text("0.13.0\n", encoding="utf-8")
         print("YouliaoCut 已就绪。用 youliao.cmd --help 查看入口。" if os.name == "nt"
               else "YouliaoCut 已就绪。用 sh youliao --help 查看入口。")
     except (OSError, RuntimeError, ImportError, ValueError, subprocess.SubprocessError, zipfile.BadZipFile) as e:
