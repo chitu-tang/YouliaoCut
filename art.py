@@ -249,6 +249,10 @@ def caption_img(txt,key,step):
             xx+=font(f).getlength(v)
     return box
 def overlay(im,s,cues,now):
+    if s.get('kind')=='material' and any(c['kind'] in ('ai_video','ai_image') for c in s['clips']):
+        d=ImageDraw.Draw(im)
+        d.rounded_rectangle((1660,48,1856,106),18,OUT)
+        say(d,(1758,77),'含 AI 画面',30,CREAM,174)
     if s.get('channel'):
         tag=logo(s['channel'])
         im.paste(tag,(65,54),tag)

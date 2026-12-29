@@ -26,8 +26,9 @@ import pacing
 import dubbing
 import plan
 import visual
+import mix
 
-VERSION='0.10.0'
+VERSION='0.11.0'
 ROOT=Path(__file__).resolve().parent
 
 
@@ -86,7 +87,7 @@ def verify(out,info):
                 audio_seconds=float(a['duration']),sha256=cut.digest(movie))
 
 
-def build(topic,data,out,mode='auto',height=1080,preview=False,voice=None,*,memory=None,review_mode='auto',cloud=None):
+def build(topic,data,out,mode='auto',height=1080,preview=False,voice=None,*,memory=None,review_mode='auto',cloud=None,media_root=None,own=False,hybrid=False):
     """Create a new episode. Publish its directory atomically only after verification."""
     out=Path(out).resolve()
     if out.exists():raise FileExistsError(f'目录已存在，请另选输出名称以保留原版 {out}')
@@ -94,13 +95,19 @@ def build(topic,data,out,mode='auto',height=1080,preview=False,voice=None,*,memo
     if 'library' in data:data=memory.resolve(data)
     source=branding.resolve(data)
     data,decisions=pacing.prepare(source)
+    report=None
+    if hybrid or media_root or any('material' in s for s in data['scenes']):
+        data,report=mix.compose(data,media_root,own)
+        mix.explain(report)
     out.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out.parent,prefix='.youliao-') as scratch:
         folder=Path(scratch)/'episode'
         folder.mkdir()
         write_json(folder/'project.json',source)
         selected=folder/'project.json'
-        if decisions:
+        if report:
+            mix.stage(data,media_root,folder)
+        if decisions or report:
             selected=folder/'selected.json'
             write_json(selected,data)
         (folder/'topic.txt').write_text(topic+'\n',encoding='utf-8')
@@ -120,6 +127,10 @@ def build(topic,data,out,mode='auto',height=1080,preview=False,voice=None,*,memo
                 import review as reviewer
                 info,result,appraisal=reviewer.process(
                     data,folder,info,result,verify,mode=review_mode)
+        if report:
+            import mix_view
+            stats=mix_view.write(folder,report,info,preview)
+            if not preview:result['materials']=stats
         sheets(info,folder)
         selection=visual.report(data,folder,info)
         rhythm_stats=rhythm.report(data,folder,info,preview)
@@ -183,6 +194,10 @@ def arguments(argv):
     lib.add_argument('--find',metavar='物件名',help='查询一件自绘组件和局部尺寸')
     lib.add_argument('--refresh-library',action='store_true',help='根据本机库里的文件重建离线画册')
     lib.add_argument('--no-library',action='store_true',help='本次不读取也不更新组件库，需自含图形')
+    p.add_argument('--media',type=Path,metavar='目录',help='只从此目录匹配已核权的素材，启用混合剪辑')
+    p.add_argument('--own-media',action='store_true',help='声明指定目录内无说明的文件全部为本人拍摄且已确认可用，按文件名匹配')
+    p.add_argument('--mix',action='store_true',help='生成选材记录和缺图任务，即使未指定素材目录')
+    p.add_argument('--tasks',type=Path,help='配合 --check，将缺图任务另存为新 JSON 文件，无生成请求')
     p.add_argument('--ai',choices=['ollama','codex'],help='已配置的本机 Ollama 或明确选用的 Codex CLI')
     p.add_argument('--model',help='本地 Ollama 模型名')
     p.add_argument('--plan',type=Path,help='当前 AI 助手按 SKILL.md 写出的 JSON，- 表示标准输入')
@@ -207,6 +222,10 @@ def arguments(argv):
     p.add_argument('-o','--output',type=Path,help='新建的单期文件夹，默认 episodes 下按时间命名')
     p.add_argument('--feedback',nargs='+',type=Path,metavar='路径',help='传入一个工程目录和一份或多份试看片反馈 JSON，单独运行')
     args=p.parse_args(argv)
+    if args.own_media and not args.media:
+        p.error('--own-media 需要 --media，并确认无说明文件均由本人拍摄')
+    if args.tasks and (not args.check or args.tasks.suffix.lower()!='.json'):
+        p.error('--tasks 只用于 --check，请指定新的 JSON 文件')
     if args.mode!='doubao' and (args.doubao_voice or args.approve_doubao is not None):
         p.error('豆包选项只适用于 --mode doubao')
     if args.mode=='doubao':
@@ -224,7 +243,7 @@ def arguments(argv):
         p.error('--review 只用于正式导出')
     if args.library or args.find is not None or args.refresh_library:
         if any([args.topic,args.quick,args.plan,args.check,args.preview,args.output,args.legacy,
-                args.ai,args.model,args.voice,args.channel is not None,args.pace,args.no_accents,args.dub,args.speaker is not None,args.style]):
+                args.ai,args.model,args.voice,args.mix,args.media,args.channel is not None,args.pace,args.no_accents,args.dub,args.speaker is not None,args.style]):
             p.error('请将查看组件库和制作视频分开执行')
         return args
     if args.quick:
@@ -268,6 +287,8 @@ def _run(args,secret):
             return 0
         memory=growth.Session(enabled=not args.no_library)
         if args.quick:
+            if args.media and not args.plan and not Path('story.json').is_file():
+                raise ValueError('混合出片需要 story.json 或 --plan 指定分镜。')
             if args.mode=='doubao' and not args.plan and not Path('story.json').is_file():
                 raise ValueError('豆包出片需要 story.json 或 --plan 指定的分镜，不会发送示例。')
             args.plan=args.plan or quick_plan(Path.cwd())
@@ -317,6 +338,12 @@ def _run(args,secret):
                     if d['candidate']:
                         state='采用短稿' if d['used'] else '保留原稿'
                         print(f"第 {d['shot']} 镜    {state}    {d['trim_reason']}")
+            if args.mix or args.media or args.tasks or any('material' in s for s in data['scenes']):
+                data,report=mix.compose(data,args.media,args.own_media)
+                if args.tasks:
+                    with args.tasks.open('x',encoding='utf-8') as file:
+                        json.dump(dict(tasks=report['tasks']),file,ensure_ascii=False,indent=2)
+                mix.explain(report)
             dub=dubbing.compile_plan(data)
             if cloud:
                 import doubao
@@ -333,6 +360,7 @@ def _run(args,secret):
                 print('配音设计',dubbing.STYLES[dub['style']],'中文音色',dub['sid'])
             _,rows=visual.design(data)
             for row in rows:
+                if data['scenes'][row['shot']-1].get('_media'):continue
                 note='    配音后核对跟随 '+'、'.join(row['follow_candidates']) if row.get('follow_candidates') else ''
                 print(f"{row['shot']:02}  {row['pick']}  {row['transition']['type']}  {row['reason']}{note}")
             print('分镜数据、绘图指令及字幕文本通过静态检查。')
@@ -343,7 +371,7 @@ def _run(args,secret):
             policy=args.review or data.get('auto_review','auto')
             if policy not in ('auto','report','off'):raise ValueError('auto_review 只能填 auto、report、off')
             if args.review:data=dict(data,auto_review=policy)
-            path=build(args.topic,data,out,args.mode,args.height,args.preview,args.voice,memory=memory,review_mode=policy,cloud=cloud)
+            path=build(args.topic,data,out,args.mode,args.height,args.preview,args.voice,memory=memory,review_mode=policy,cloud=cloud,media_root=args.media,own=args.own_media,hybrid=args.mix)
         except Exception:
             if not args.plan or str(args.plan)=='-':
                 with tempfile.NamedTemporaryFile('w',dir='.',prefix='draft-',suffix='.json',encoding='utf-8',delete=False) as f:

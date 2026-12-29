@@ -1,0 +1,38 @@
+《月亮》示例照片来源
+
+四张照片均由原作者按 CC0 1.0 贡献到公共领域。可以单独复制、修改、随作品分享，也可商用。项目代码的 MIT 许可不适用于这些照片。
+CC0 1.0 说明和完整条款
+https://creativecommons.org/publicdomain/zero/1.0/
+
+每张照片的来源页记录了这一个版本的授权。请以这些记录为准，其他网站上的新版本可能采用不同条款。
+照片旁的 .jpg.json 文件记录作者、许可、画面标签、原件和随包文件各自的 SHA-256 校验值。
+
+月光倒影（moonwater.jpg）
+Moon and clouds over Brofjorden 4
+摄影  W.carter
+许可  CC0 1.0
+来源及授权记录  https://commons.wikimedia.org/wiki/File:Moon_and_clouds_over_Brofjorden_4.jpg
+仅移除嵌入的拍摄元数据，保留原始像素与色彩配置。
+
+月下栈桥（moonlake.jpg）
+Moonlight on water (Pixabay 2297212)
+摄影  jameswheeler
+许可  CC0 1.0
+来源及授权记录  https://commons.wikimedia.org/wiki/File:Moonlight_on_water_%28Pixabay_2297212%29.jpg
+原始发布页  https://pixabay.com/photos/astronomy-beautiful-blue-bright-2297212/
+仅移除嵌入的拍摄元数据，保留原始像素与色彩配置。
+
+满月特写（fullmoon.jpg）
+Full moon on the dark night
+摄影  Pedro Lastra
+许可  CC0 1.0
+来源及授权记录  https://commons.wikimedia.org/wiki/File:Full_moon_on_the_dark_night.jpg
+原始发布页  https://unsplash.com/photos/wCujVcf0JDw
+未改动原件。
+
+水下金鱼（goldfish.jpg）
+Bright orange goldfish (Carassius auratus) over gravel in Lucknow Zoo Aquarium
+摄影  Gkm563
+许可  CC0 1.0
+来源及授权记录  https://commons.wikimedia.org/wiki/File:Bright_orange_goldfish_%28Carassius_auratus%29_over_gravel_in_Lucknow_Zoo_Aquarium.jpg
+仅移除嵌入的拍摄元数据，保留原始像素与色彩配置。

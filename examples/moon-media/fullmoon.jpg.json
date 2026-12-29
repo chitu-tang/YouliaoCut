@@ -1,0 +1,30 @@
+{
+  "title": "黑色夜空中一轮满月的特写",
+  "kind": "photo",
+  "tags": [
+    "满月",
+    "月球",
+    "月亮",
+    "月球表面",
+    "圆月",
+    "月亮特写",
+    "月面",
+    "夜空"
+  ],
+  "focus": [
+    0.5,
+    0.5
+  ],
+  "source": "https://commons.wikimedia.org/wiki/File:Full_moon_on_the_dark_night.jpg",
+  "original_title": "Full moon on the dark night",
+  "original_source": "https://unsplash.com/photos/wCujVcf0JDw",
+  "author": "Pedro Lastra",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Pedro Lastra · Full moon on the dark night · CC0 1.0",
+  "reviewed": true,
+  "review_notes": "月面居中。使用完整显示可保留整个圆盘。",
+  "changes": "未改动原件。",
+  "original_sha256": "9396baffc0f084d4ad9e9c9f59abb22380bc0381eb545155853ef5114e424b2a",
+  "sha256": "9396baffc0f084d4ad9e9c9f59abb22380bc0381eb545155853ef5114e424b2a"
+}

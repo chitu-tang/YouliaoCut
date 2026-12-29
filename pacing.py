@@ -202,7 +202,7 @@ def _duration_choice(s,tm,cues,pcm,rate,fps,final):
     first=tm['start_frame']
     default=tm['end_frame']-first
     speech=tm['speech_end']-first/fps
-    if b.get('lock') or 'pause' in s or s.get('effects') or s.get('fade_out') or s['kind']!='diagram':
+    if b.get('lock') or 'pause' in s or s.get('effects') or s.get('fade_out') or s['kind'] not in ('diagram','material'):
         return default,0,'保留指定时长、淡出或非图解镜头',{}
     levels=_levels(pcm,rate)
     natural=0.

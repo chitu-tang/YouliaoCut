@@ -249,7 +249,11 @@ def _contact_sheet(rows, folder, scenes):
         for y,row in enumerate(group):
             pos = 75+y*294
             i = row['shot']
-            page.paste(tile(scenes[i-1]),(19,pos))
+            if scenes[i-1]['kind']=='material':
+                with Image.open(folder/'frames'/f'{i:02}-1-2.jpg') as im:
+                    page.paste(im.resize((400,225)),(19,pos))
+            else:
+                page.paste(tile(scenes[i-1]),(19,pos))
             art.say(d,(22,pos+249),f"{i:02}    {row['pick']}    {LABEL[row['transition']['type']]}",23,art.MINT,390,'lm')
             for j,r in enumerate(row['candidates'][:3],1):
                 key = r['id']
@@ -270,6 +274,13 @@ def report(data, folder, info):
     if not rows:return {}
     notes = ['视觉手记','', '按画面和旁白检索。分数用于比较候选，不代表可信度。']
     for row,scene in zip(rows,info['scenes']):
+        if scene['kind']=='material':
+            row.update(mode='media',pick='media',illustration=False,candidates=[],
+                       reason=' → '.join(c['title'] for c in scene['clips']),
+                       query=' / '.join(c.get('query',c['title']) for c in scene['clips']),
+                       handoff='按实际字幕剪接，见素材导演台')
+            row.pop('stage',None)
+            row.pop('follow_candidates',None)
         if scene.get('bridge'):
             b=scene['bridge']
             row['bridge']=b
@@ -279,7 +290,7 @@ def report(data, folder, info):
                 row['handoff']+=f"。另有 {len(b['companions'])} 组配件一起移动"
         if 'bridge_note' in scene:row['handoff']+='。'+scene['bridge_note']
         t = row['transition']
-        if scene['transition']!=t or scene['kind']!='diagram':
+        if scene['transition']!=t or scene['kind'] not in ('diagram','material'):
             raise RuntimeError('视觉计划与渲染时间线不符')
         row['start_frame'] = scene['timing']['start_frame']
         row['transition_frames'] = scene['transition_frames']
@@ -288,7 +299,7 @@ def report(data, folder, info):
                   f"衔接  {LABEL[t['type']]}    {row['handoff']}"]
         for r in row['candidates']:
             notes.append(f"  {'✓' if r['selected'] else '·'} {r['name']}  {r['score']}    {r['fit']}    {r['decision']}")
-    summary = dict(components=sum(r['pick']!='original' for r in rows),
+    summary = dict(components=sum(r['pick'] not in ('original','media') for r in rows),
                    auto=sum(r['mode']=='auto' for r in rows),
                    original=sum(r['pick']=='original' for r in rows),
                    illustrated=sum(r['illustration'] for r in rows),

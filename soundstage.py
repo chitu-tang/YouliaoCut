@@ -134,6 +134,11 @@ def _event(s, tm, lines, fps, *, enhanced=False):
             anchor = a+round(part*(b-a))
         source = 'motion'
         cause = '跟随第 %d 条字幕的%s动作' % (cue,rhythm.LABELS[typ])
+    elif manual and s.get('kind')=='material' and sync=='start' and any(
+            c['first'] == lo for c in s['clips']):
+        anchor = lo
+        source = 'caption'
+        cause = '跟随第 %d 条字幕的素材切入点' % cue
     elif beat.get('sync','auto')!='auto':
         return _skip(beat,'未找到对应字幕里的动作，不强加声音')
     elif onset is not None:

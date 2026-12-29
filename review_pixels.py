@@ -43,7 +43,12 @@ def _measure(scene, fps, frames):
     two = prior = anchor = None
     blank = longest = changed = 0
     flash = None
-    skip = 14 if scene.get('channel') else 0
+    clips=scene.get('clips',[])
+    skip = 14 if scene.get('channel') or any(c['kind'].startswith('ai_') for c in clips) else 0
+    for j,c in enumerate(clips,1):
+        if c['warnings']:
+            label='素材 '+str(j)+'　'+'。'.join(c['warnings'])
+            yield dict(issue('media_review',c['first'],label),key=f'media_review/{shot}/{j}')
     for f in range(start,end):
         pixels = next(frames)
         if f<lo or f>=hi:

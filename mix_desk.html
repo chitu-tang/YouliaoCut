@@ -1,0 +1,29 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';img-src 'self' file:; media-src 'self' file:;style-src 'unsafe-inline';script-src 'unsafe-inline'">
+<title>$title · 素材导演台</title>
+<style>
+:root{color-scheme:dark;--mint:#93e2cb;--muted:#adc0cd}
+*{box-sizing:border-box}body{margin:0;background:#0d161e;color:#f8f6ef;font:16px/1.6 system-ui,sans-serif}
+main{max-width:1540px;margin:auto;padding:4vw;display:grid;grid-template-columns:minmax(320px,0.85fr) 1.15fr;gap:4vw}
+aside{align-self:start;position:sticky;top:3vw}header,.strip,nav{display:flex;align-items:center;gap:8px}
+header{justify-content:space-between}nav{flex-wrap:wrap}video{display:block;width:100%;border-radius:10px;margin:20px 0;aspect-ratio:16/9;background:black}
+h1{font-size:clamp(24px,3vw,42px);line-height:1.25;margin:.4em 0}h2{font-weight:550;font-size:20px;margin:.6em 0}
+b,a{color:var(--mint)}small,aside p{color:var(--muted)}small{display:block}strong{color:#ffcd83}
+article{border-top:1px solid #34424d;padding:20px 0 30px;overflow-wrap:anywhere}article p{margin:12px 0 4px}
+button{cursor:pointer;border:1px solid #425560;border-radius:40px;padding:6px 12px;background:none;color:inherit;font:inherit;font-size:14px;font-variant-numeric:tabular-nums}
+button:hover,button.active{background:var(--mint);color:#102225}.strip img{width:calc((100% - 16px)/3);border-radius:6px}
+a{margin-right:1em} @media(max-width:850px){main{display:block}aside{position:static;margin-bottom:28px}}
+</style>
+<main><aside><b>YOULIAOCUT　 /　素材导演台</b><h1>$title</h1>
+$player<nav><button class="active" data-filter="">全部 · $total</button>$buttons</nav>
+<p>按类型筛选画面。成片可点时间跳转。请看主体有没有被裁掉、动作是否自然、镜头是否讲对了这句话。标签和抽帧无法替你判断这些细节。</p>
+<a href="素材署名.txt">素材署名</a><a href="materials.json">选材记录</a><a href="生成任务.json">待补画面</a></aside>
+<section>$sections</section></main>
+<script>
+const video=document.querySelector('video')
+document.querySelectorAll('[data-time]').forEach(b=>{b.disabled=!video;b.onclick=()=>{video.currentTime=Number(b.dataset.time);video.play()}})
+const buttons=document.querySelectorAll('[data-filter]')
+buttons.forEach(b=>b.onclick=()=>{buttons.forEach(el=>el.classList.toggle('active',el===b))
+document.querySelectorAll('article').forEach(el=>el.hidden=!!b.dataset.filter&&b.dataset.filter!==el.dataset.kind)})
+</script></html>

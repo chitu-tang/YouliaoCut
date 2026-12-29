@@ -1,0 +1,34 @@
+{
+  "title": "月亮高悬，夜色笼罩湖面与木栈桥",
+  "kind": "photo",
+  "tags": [
+    "夜晚",
+    "夜空",
+    "月亮",
+    "湖面",
+    "水面",
+    "月光",
+    "夜色",
+    "山林",
+    "栈桥",
+    "湖水",
+    "木栈桥",
+    "月色"
+  ],
+  "focus": [
+    0.505,
+    0.43
+  ],
+  "source": "https://commons.wikimedia.org/wiki/File:Moonlight_on_water_%28Pixabay_2297212%29.jpg",
+  "original_title": "Moonlight on water (Pixabay 2297212)",
+  "original_source": "https://pixabay.com/photos/astronomy-beautiful-blue-bright-2297212/",
+  "author": "jameswheeler",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "jameswheeler · Moonlight on water (Pixabay 2297212) · CC0 1.0",
+  "reviewed": true,
+  "review_notes": "月亮在栈桥的上方，水面映出远山和树林。",
+  "changes": "仅移除嵌入的拍摄元数据，保留原始像素与色彩配置。",
+  "original_sha256": "583f20de3559975283479f06316ae5a17732472aa9d3dda41df3ff5a7e68cff2",
+  "sha256": "804c1e10f7d79f2caba4d0c613f9e8ab6bb930e81931c1af2e2b2122297ef8aa"
+}

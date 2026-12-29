@@ -65,7 +65,7 @@ def report(data,folder,info,preview):
         last=motion.span(tm)
         group=design.get('stage')
         carry=scene.get('bridge')
-        parts=list(actions(scene['draw'],first,last))
+        parts=list(actions(scene.get('draw',[]),first,last))
         row=dict(shot=i,stage=group,actions=parts,bridge=carry,
                  join=scene['transition']['type'],frames=scene['transition_frames'])
         notes += [f"第 {i} 镜   {first/fps:.2f} 秒   {design['query']}",'衔接    '+design['handoff']]

@@ -81,6 +81,9 @@ def frames(scene,tm,cues,fps,base,custom,preview=False,*,incoming=None,tail=None
     active=motion.span(tm)
     ks=[int(active*.7)] if preview else range(n)
     kind=scene['kind']
+    if kind=='material':
+        import mix
+        video=mix.sequence(scene,base,fps,ks[0] if preview else 0)
     if kind=='image':
         with Image.open(local(base,scene['image'])) as src:
             pic=ImageOps.exif_transpose(src).convert('RGBA')
@@ -95,7 +98,9 @@ def frames(scene,tm,cues,fps,base,custom,preview=False,*,incoming=None,tail=None
     for j in ks:
         t=min(j,active)/fps
         p=min(1,j/max(1,active))
-        if kind=='video':
+        if kind=='material':
+            im=next(video)
+        elif kind=='video':
             try:im=next(video)
             except ValueError:
                 if not preview:raise
@@ -135,7 +140,7 @@ def frames(scene,tm,cues,fps,base,custom,preview=False,*,incoming=None,tail=None
         if fade>0 and (n-1-j)/fps<fade:
             im=Image.blend(Image.new('RGB',im.size,art.OUT),im,art.ease((n-1-j)/fps/fade))
         yield im
-    if kind=='video':next(video,None)
+    if kind in ('video','material'):next(video,None)
 
 def render_segment(path,frames_in,height,fps):
     cmd=ff(['-f','rawvideo','-s','1920x1080','-pix_fmt','rgb24','-framerate',fps,'-i','pipe:0',
@@ -172,6 +177,9 @@ def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,
     custom=custom or {}
     data=project(path)
     scenes=plan(data,custom)
+    if any('_media' in s for s in scenes):
+        import mix
+        mix.activate(scenes,base)
     fps=data['fps']
     for i,s in enumerate(scenes):
         transitions.validate(s,i)
@@ -216,6 +224,7 @@ def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,
         pacing.sustain(cues,timeline,fps)
     for s,tm,cc in zip(scenes,timeline,cues):
         if s['kind']=='diagram':motion.bind(s,tm,cc,fps)
+        if s['kind']=='material':mix.sync(s,tm,cc,fps)
     bridge.resolve(scenes,timeline,fps)
     if paced:
         import soundstage
@@ -243,7 +252,7 @@ def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,
     cache.mkdir(exist_ok=True)
     parts=[]
     media_digests={}
-    signature=''.join(digest(Path(__file__).parent/n) for n in ('cut.py','art.py','plan.py','dog.py','bed.py','kitchen.py','reel.py','diagram.py','transitions.py','bridge.py','motion.py'))+digest(art.TYPE)+version
+    signature=''.join(digest(Path(__file__).parent/n) for n in ('cut.py','art.py','plan.py','dog.py','bed.py','kitchen.py','reel.py','diagram.py','transitions.py','bridge.py','motion.py','mix.py','media_render.py'))+digest(art.TYPE)+version
     with tempfile.TemporaryDirectory(dir=out) as tmp:
         scratch=Path(tmp)
         for i,(s,tm,cc) in enumerate(zip(scenes,timeline,cues)):

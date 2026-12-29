@@ -176,7 +176,7 @@ def process(data,folder,info,technical,verify,*,mode):
     print('正在检查初版的声音、字幕、动作和画面…',flush=True)
     base,first=_inspect(data,info,media)
     selected=folder/'selected.json'
-    directed=selected.exists() and data['pacing']['mode']=='auto'
+    directed=selected.exists() and data.get('pacing',{}).get('mode')=='auto'
     locked={i for i,s in enumerate(data['scenes'],1) if s.get('beat',{}).get('lock')} if directed else set()
     pending={k:v for k,v in first.items() if v['fix'] and mode=='auto' and v['shot'] not in locked}
     attempts=[]

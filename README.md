@@ -1,6 +1,6 @@
 # 友聊剪辑 · YouliaoCut
 
-**跟 AI 说一句选题，做一条有旁白、有字幕、会动的中文解说视频。** AI 写稿、设计分镜、画出推导过程。友聊剪辑默认在电脑上配普通话、对字幕、剪成横屏 MP4，也能按你的选择用豆包语音 3.0 配音。你可以从一道题开始。
+**跟 AI 说一句选题，做一条有旁白、有字幕、会动的中文解说视频。** AI 写稿、设计分镜，选择实拍、照片、录屏或原创图解。友聊剪辑默认在电脑上配普通话、对字幕、剪成横屏 MP4，也能按你的选择用豆包语音 3.0 配音。你可以从一道题开始。
 
 **[下载友聊剪辑 ZIP](https://github.com/chitu-tang/YouliaoCut/releases/latest/download/YouliaoCut.zip)**　 · 　[下载有声样片 · 55 秒](https://github.com/chitu-tang/YouliaoCut/releases/latest/download/candles.mp4)　 · 　[WorkBuddy 和豆包工作用法](PLATFORMS.md)
 
@@ -9,6 +9,20 @@
 [![蜡烛短片的无声节选。两根蜡烛分成十二格，按不同速度变短，最后把剩余高度叠在一起比。点击下载有声完整版。](demo/preview.gif)](https://github.com/chitu-tang/YouliaoCut/releases/latest/download/candles.mp4)
 
 上图是无声节选。完整版有 **9 个自绘动画镜头、36 条字幕、1080p 画面**和电脑合成的普通话旁白。[看分镜工程](examples/candles.json) · [看字幕](demo/candles.srt) · [看封面](demo/cover.jpg)
+
+## v0.11 可以剪实拍、照片和录屏了
+
+**第一次试，双击「混合出片」。** [下载 ZIP](https://github.com/chitu-tang/YouliaoCut/releases/latest/download/YouliaoCut.zip)，完整解压，打开 YouliaoCut 文件夹。Mac 双击 `混合出片.command`，Windows 双击 `混合出片.cmd`。首次联网安装约需 2 GB 可用空间。保留窗口直到看到“成片已保存”。没有自备分镜时会做《谁碰碎了月亮？》。这条随包示例用照片和自绘图解，安装完成后可离线复现。
+
+到 **videos** 打开最新 MP4，再进同名文件夹，双击 **素材导演台.html**。点时间可以跳到那一镜，看看哪里该留住照片、哪里该切到水中的倒影。
+
+**做自己的题目**，打开能读本机文件的 AI 助手，选中整个主包。把这一句发给它。
+
+> 读随包 SKILL.md，用照片和原创图解讲一个小鱼以为月亮碎了的睡前故事。用本地配音，做完给我视频和素材导演台。
+
+想加入实拍？在主包新建「我的素材」，放已经核对过的画面，用「橘猫_抬眼.jpg」这样的名字描述内容。若都是本人自摄且确认可用，告诉助手“我的素材里没有说明的文件全是我自己拍的，可以用。按画面内容自动混剪”。用户也可指定其他目录。不给目录时不会翻找相册。缺画面就画，或者按你的要求找有许可的素材。
+
+[怎么加自己的素材](MIX.md) · [从维基共享资源找画面](STOCK.md) · [可选本机 AI 绘图和视频生成](GENERATE.md) · [随包照片来源](examples/moon-media/来源.txt)
 
 ## v0.10 可选豆包语音 3.0 配音
 
