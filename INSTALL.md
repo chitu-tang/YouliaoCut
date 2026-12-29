@@ -20,7 +20,7 @@ macOS 可双击 `install.command`。如果解压工具没有保留执行权限�
 
 1. 从 [PyPI 的 uv](https://pypi.org/project/uv/0.14.0/#files) 下载固定版本的 wheel，核对 SHA-256，只提取 uv。它负责[下载受管理的 Python 3.12](https://docs.astral.sh/uv/guides/install-python/) 以及从包源安装 [requirements.txt](requirements.txt) 里的依赖。默认配置需访问 PyPI、files.pythonhosted.org 和 GitHub Release 下载服务。
 2. 核对随包字体的 SHA-256 并实际绘字。调用已安装的 ffmpeg 编码 H.264 和 AAC 测试片，再用 ffprobe 探测。缺少工具或编码能力时，下载 9.1 版媒体程序。macOS 和 Linux 使用 [Martin Riedl 的构建](https://ffmpeg.martin-riedl.de/)，Windows 使用 [Gyan 的 essentials 构建](https://github.com/GyanD/codexffmpeg/releases/tag/9.1)。安装器核对压缩包 SHA-256，仅取需要的两个可执行文件，测试通过后放进 `.runtime/bin`。
-3. 同时运行 `voice_model.py`，安装 Kokoro 普通话模型和词典（约 147 MB 下载量），验证出声和发音时长。运行 `tts_local.py --install`，下载并校验 [Huayan 普通话模型](https://huggingface.co/rhasspy/piper-voices/tree/main/zh/zh_CN/huayan/medium)，用本机合成一句测试语音并检查音频。试音成功后写入 `.runtime/ready`。详见 [VOICE.md](VOICE.md)。
+3. 同时运行 `voice_model.py`，安装 Kokoro 普通话模型和词典（约 147 MB 下载量），验证出声和发音时长。运行 `tts_local.py --install`，下载并校验 [Huayan 普通话模型](https://huggingface.co/rhasspy/piper-voices/tree/6992629d6fdfcf57cbf19cae34e747a532a390f6/zh/zh_CN/huayan/medium)，用本机合成一句测试语音并检查音频。试音成功后写入 `.runtime/ready`。详见 [VOICE.md](VOICE.md)。
 
 从旧版升级建议重新解压到新目录并安装。若直接更新了已有代码，请重新运行安装脚本以补齐模型。
 

@@ -15,7 +15,7 @@ import urllib.request
 import wave
 
 DIRECTORY = Path(__file__).resolve().parent / ".runtime" / "voice"
-BASE = "https://huggingface.co/rhasspy/piper-voices/resolve/main/zh/zh_CN/huayan/medium/"
+BASE = "https://huggingface.co/rhasspy/piper-voices/resolve/6992629d6fdfcf57cbf19cae34e747a532a390f6/zh/zh_CN/huayan/medium/"
 MODEL = "zh_CN-huayan-medium.onnx"
 FILES = {
     MODEL: (63201294, "9929917bf8cabb26fd528ea44d3a6699c11e87317a14765312420be230be0f3d"),

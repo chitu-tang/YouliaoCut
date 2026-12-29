@@ -268,7 +268,7 @@ def retime(scenes,timeline,wav,fps):
             out.setparams(src.getparams())
             frame=0
             for i,(s,tm) in enumerate(zip(scenes,timeline)):
-                if tm['mode'] not in ('local','say'):
+                if tm['mode'] not in ('local','say','doubao'):
                     raise ValueError('不能自动改变原声时间')
                 a=round(tm['start_frame']*rate/fps)
                 count=round(tm['speech_end']*rate)-a

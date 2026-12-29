@@ -188,7 +188,7 @@ def compile_plan(data):
     if not enabled(data):return None
     opt=data['dubbing']
     if 'track' in data or any(set(s)&{'audio','video','marks','start','end','caption_start','caption_end'} for s in data['scenes']):
-        raise ValueError('智能配音只处理本机合成的新旁白，已有录音或剪点请用原声入口')
+        raise ValueError('智能配音只处理新合成的旁白，已有录音或剪点请用原声入口')
     style=opt.get('style','auto')
     if style=='auto':
         style={'story':'story','math':'explain','research':'explain'}.get(data.get('editorial',{}).get('mode'),'talk')
@@ -296,10 +296,11 @@ def perform(engine,config,item):
     return take,detail
 
 
-def prepare(scenes,out,fps,config):
-    """Local TTS only. Keep the timing map relative to the shot for later retiming."""
-    from voice_model import Engine
-    engine=Engine()
+def prepare(scenes,out,fps,config,*,performer=None):
+    """One take per shot. Keep the timing map relative to the shot for later retiming."""
+    if performer is None:
+        from voice_model import Engine
+        engine=Engine()
     frame=0; timeline=[]
     wav=out/'narration.wav'
     if len(config['items'])!=len(scenes):raise ValueError('配音和镜头数量不同')
@@ -309,12 +310,12 @@ def prepare(scenes,out,fps,config):
             out_wav.setparams((1,2,RATE,0,'NONE','NONE'))
             for i,(s,item) in enumerate(zip(scenes,config['items']),1):
                 print(f'配音 {i:02}/{len(scenes)}    {len(item["groups"])} 句',flush=True)
-                try:take,delivery=perform(engine,config,item)
+                try:take,delivery=perform(engine,config,item) if performer is None else performer(item)
                 except (ValueError,RuntimeError) as exc:raise ValueError(f'第 {i} 镜配音未完成。{exc}') from exc
                 end=frame*(RATE//fps)+len(take)
                 pause=s.get('pause',.65 if i==len(scenes) else .18)
                 last=math.ceil((end+round(pause*RATE))/(RATE//fps))
-                timeline.append(dict(start_frame=frame,end_frame=last,speech_end=end/RATE,mode='local',delivery=delivery))
+                timeline.append(dict(start_frame=frame,end_frame=last,speech_end=end/RATE,mode='local' if performer is None else 'doubao',delivery=delivery))
                 out_wav.writeframesraw(take.tobytes())
                 out_wav.writeframesraw(bytes((last*(RATE//fps)-end)*2))
                 frame=last
@@ -345,13 +346,18 @@ def report(folder,info,preview):
         shots.append(dict(shot=i,start=round(start,6),end=round(tm['end_frame']/fps,6),text=s['text'],
                      phrases=groups,delivery=' → '.join(dict.fromkeys(r['tone'] for r in groups)),
                      reason=detail['reason'],warnings=issues,sound=sound))
+        if 'alignment' in detail:
+            shots[-1]['alignment']=detail['alignment']
     summary=dict(shots=len(shots),phrases=sum(len(r['phrases']) for r in shots),
                  sounds=sum(r['sound']['name']!='off' for r in shots),
                  breaks=sum(g['pause_ms']>0 for r in shots for g in r['phrases']))
     first=info['scenes'][0]['timing']['delivery']
-    record=dict(title=info['title'],preview=preview,engine='Kokoro 中文 1.1',speaker=first['speaker'],
+    record=dict(title=info['title'],preview=preview,engine=first.get('engine','Kokoro 中文 1.1'),speaker=first['speaker'],
                 sid=first['sid'],style=first['style'],fps=fps,seconds=round(info['frames']/fps,6),
                 summary=summary,shots=shots,warnings=[])
+    if 'voice_id' in first:
+        record.update(voice_id=first['voice_id'],provider='doubao',model_id='doubao-seed-tts-3.0')
+        record['warnings'].append('豆包语音为 AI 合成。每镜自然连读，句内停顿未单独计数。发布前请核对标识要求。')
     if not preview:record['film_sha256']=cut.digest(folder/'build/film.mp4')
     (folder/'voice.json').write_text(json.dumps(record,ensure_ascii=False,indent=2,allow_nan=False)+'\n',encoding='utf-8')
     voice_view.write(folder,record)

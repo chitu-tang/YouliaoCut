@@ -72,7 +72,7 @@ def _event(s, tm, lines, fps, *, enhanced=False):
         return _skip(beat, '本镜指定不加拟音')
     if s.get('effects'):
         return _skip(beat, '已有手工音效，不叠加')
-    if tm['mode'] not in ('local','say') or s.get('audio'):
+    if tm['mode'] not in ('local','say','doubao') or s.get('audio'):
         return _skip(beat, '保留原声或静音')
     manual = name != 'auto'
     kind = beat.get('kind')

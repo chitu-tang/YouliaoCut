@@ -27,7 +27,7 @@ import dubbing
 import plan
 import visual
 
-VERSION='0.9.0'
+VERSION='0.10.0'
 ROOT=Path(__file__).resolve().parent
 
 
@@ -86,7 +86,7 @@ def verify(out,info):
                 audio_seconds=float(a['duration']),sha256=cut.digest(movie))
 
 
-def build(topic,data,out,mode='auto',height=1080,preview=False,voice=None,*,memory=None,review_mode='auto'):
+def build(topic,data,out,mode='auto',height=1080,preview=False,voice=None,*,memory=None,review_mode='auto',cloud=None):
     """Create a new episode. Publish its directory atomically only after verification."""
     out=Path(out).resolve()
     if out.exists():raise FileExistsError(f'目录已存在，请另选输出名称以保留原版 {out}')
@@ -112,7 +112,7 @@ def build(topic,data,out,mode='auto',height=1080,preview=False,voice=None,*,memo
         (folder/'script.txt').write_text('\n\n'.join(s['text'] for s in data['scenes'])+'\n',encoding='utf-8')
         media=folder/'build'
         paced=bool(decisions and data['pacing']['mode']=='auto')
-        info=cut.run(selected,media,height=height,mode=mode,preview=preview,voice=voice,paced=paced)
+        info=cut.run(selected,media,height=height,mode=mode,preview=preview,voice=voice,paced=paced,**(cloud or {}))
         appraisal=None
         if not preview:
             result=verify(media,info)
@@ -199,12 +199,23 @@ def arguments(argv):
     p.add_argument('--no-accents',action='store_true',help='关闭新增拟音，保留原有手工音效')
     p.add_argument('--review',choices=['auto','report','off'],help='正式导出自动审片返修 auto，report 只检查，off 保留旧剪法')
     p.add_argument('--preview',action='store_true',help='输出插画、分镜、旁白及字幕，跳过视频编码')
-    p.add_argument('--mode',choices=['auto','local','say'],default='auto',help='有声模式，自动、离线普通话或 macOS 朗读')
+    p.add_argument('--mode',choices=['auto','local','say','doubao'],default='auto',help='本机普通话、macOS 朗读或显式选择豆包语音 3.0')
+    p.add_argument('--doubao-voice',choices=('wenrou','youyou'),help='豆包预置音色，默认温柔淑女，可选悠悠君子')
+    p.add_argument('--approve-doubao',metavar='清单确认码',help='仅在已同意 --check 列出的发送范围与费用时使用')
     p.add_argument('--voice',help='macOS 系统音色，配合 --mode say')
     p.add_argument('--height',type=int,choices=(720,1080),default=1080)
     p.add_argument('-o','--output',type=Path,help='新建的单期文件夹，默认 episodes 下按时间命名')
     p.add_argument('--feedback',nargs='+',type=Path,metavar='路径',help='传入一个工程目录和一份或多份试看片反馈 JSON，单独运行')
     args=p.parse_args(argv)
+    if args.mode!='doubao' and (args.doubao_voice or args.approve_doubao is not None):
+        p.error('豆包选项只适用于 --mode doubao')
+    if args.mode=='doubao':
+        if args.voice is not None or args.speaker is not None or args.dub=='off':
+            p.error('豆包配音不能与 --voice、--speaker 或 --dub off 同用')
+        if args.check and args.approve_doubao is not None:
+            p.error('检查阶段不会发送请求，无需确认码')
+        if args.library or args.find is not None or args.refresh_library or args.feedback:
+            p.error('请单独执行豆包配音')
     if args.feedback:
         if len(args.feedback)<2 or len(argv)!=len(args.feedback)+1 or argv[0]!='--feedback':
             p.error('请单独用 --feedback 工程文件夹 反馈.json，可加多份反馈文件')
@@ -221,7 +232,7 @@ def arguments(argv):
             p.error('--quick 只用于已有分镜的本地出片，请勿另选编导、预览或输出目录')
         if args.topic and not args.plan:
             p.error('有新选题时请让助手先写分镜，再用 --quick --plan 指定文件')
-        args.mode='local'
+        if args.mode!='doubao':args.mode='local'
     elif args.model is None:
         args.model=os.getenv('YOULIAO_MODEL')
     if args.legacy and not args.plan:p.error('--legacy 必须明确指定旧 --plan')
@@ -234,6 +245,15 @@ def arguments(argv):
 
 def main(argv=None):
     args=arguments(sys.argv[1:] if argv is None else argv)
+    # Keep the TTS credential out of all subprocesses (including local AI, FFmpeg).
+    secret=os.environ.pop('DOUBAO_TTS_API_KEY',None)
+    try:
+        return _run(args,secret if args.mode=='doubao' else None)
+    finally:
+        if secret is not None:os.environ['DOUBAO_TTS_API_KEY']=secret
+
+
+def _run(args,secret):
     if args.feedback:
         import audience
         try:
@@ -248,6 +268,8 @@ def main(argv=None):
             return 0
         memory=growth.Session(enabled=not args.no_library)
         if args.quick:
+            if args.mode=='doubao' and not args.plan and not Path('story.json').is_file():
+                raise ValueError('豆包出片需要 story.json 或 --plan 指定的分镜，不会发送示例。')
             args.plan=args.plan or quick_plan(Path.cwd())
             print('这次使用的分镜文件为', args.plan, flush=True)
             args.output=Path('videos')/datetime.now().strftime('%Y%m%d-%H%M%S-%f')
@@ -268,7 +290,14 @@ def main(argv=None):
             data=director.direct(args.topic,engine,args.model,memory=memory)
         if args.dub=='off' and (args.speaker is not None or args.style):
             raise ValueError('关闭智能配音后不需要指定新音色或语气')
+        cloud=None
         dub_mode=args.dub
+        if args.mode=='doubao':
+            if data.get('dubbing',{}).get('mode')=='off' and args.dub!='auto':
+                raise ValueError('分镜已关闭智能配音，请明确加 --dub auto 或保留原方案。')
+            dub_mode='auto'
+            cloud=dict(doubao_voice=args.doubao_voice or 'wenrou',
+                       doubao_approval=args.approve_doubao,credential=secret)
         if args.speaker is not None or args.style or (not args.plan and 'dubbing' not in data):
             dub_mode=dub_mode or 'auto'
         data=dubbing.configure(data,dub_mode,args.speaker,args.style)
@@ -289,7 +318,10 @@ def main(argv=None):
                         state='采用短稿' if d['used'] else '保留原稿'
                         print(f"第 {d['shot']} 镜    {state}    {d['trim_reason']}")
             dub=dubbing.compile_plan(data)
-            if dub:
+            if cloud:
+                import doubao
+                doubao.quote(data['scenes'],cloud['doubao_voice'])
+            elif dub:
                 from mandarin import Frontend
                 from voice_model import MODEL
                 reader=Frontend(MODEL) if (MODEL/'tokens.txt').is_file() else None
@@ -311,7 +343,7 @@ def main(argv=None):
             policy=args.review or data.get('auto_review','auto')
             if policy not in ('auto','report','off'):raise ValueError('auto_review 只能填 auto、report、off')
             if args.review:data=dict(data,auto_review=policy)
-            path=build(args.topic,data,out,args.mode,args.height,args.preview,args.voice,memory=memory,review_mode=policy)
+            path=build(args.topic,data,out,args.mode,args.height,args.preview,args.voice,memory=memory,review_mode=policy,cloud=cloud)
         except Exception:
             if not args.plan or str(args.plan)=='-':
                 with tempfile.NamedTemporaryFile('w',dir='.',prefix='draft-',suffix='.json',encoding='utf-8',delete=False) as f:
@@ -323,6 +355,9 @@ def main(argv=None):
         else:
             print('分镜' if args.preview else '成片',path/'build'/('storyboard.jpg' if args.preview else 'film.mp4'))
         return 0
+    except (EOFError,KeyboardInterrupt):
+        print('操作已中止。如已提交，请先核对用量和缓存。',file=sys.stderr)
+        return 1
     except (ValueError,TypeError,KeyError,IndexError,AttributeError,OverflowError,RuntimeError,OSError,subprocess.SubprocessError,wave.Error) as exc:
         print('未出片。'+str(exc),file=sys.stderr)
         return 1

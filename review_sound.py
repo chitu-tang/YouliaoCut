@@ -90,7 +90,7 @@ def _issue(scene, frame, code, message, *, cue=0, fix='', severity='warn', **det
 def _caption_issues(scene, fps, level):
     tm = scene['timing']
     t0 = tm['start_frame']/fps
-    locked = (tm['mode'] not in ('local','say') or
+    locked = (tm['mode'] not in ('local','say','doubao') or
               any(k in scene for k in ('marks','caption_start','caption_end')))
     cues = [dict(r) for r in scene.get('cues',())]
     def frame(t):
@@ -182,7 +182,7 @@ def inspect(info, media):
     cohorts = {}
     for scene,dry,wet in tracks:
         mode = scene['timing']['mode']
-        if mode in ('local','say') and dry and dry['active']>=35:
+        if mode in ('local','say','doubao') and dry and dry['active']>=35:
             cohorts.setdefault(mode,[]).append(dry)
     issues = []
     for scene,dry,wet in tracks:
@@ -197,7 +197,7 @@ def repair(info, issues):
         if not issue.get('fix') or issue['code'] not in ('cue_pause','voice_balance'):
             continue
         scene = info['scenes'][issue['shot']-1]
-        if scene['timing']['mode'] not in ('local','say'):
+        if scene['timing']['mode'] not in ('local','say','doubao'):
             continue
         if issue['code']=='voice_balance':
             gain = issue['gain_db']

@@ -163,7 +163,8 @@ def preview_sheet(samples,out):
         name='storyboard.jpg' if not first else f'storyboard-{first//14+1}.jpg'
         page.save(out/name,quality=90,subsampling=0)
 
-def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,version='',revisit=None,paced=False):
+def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,version='',revisit=None,paced=False,
+        doubao_voice='wenrou',doubao_approval=None,credential=None):
     path=Path(path).resolve()
     if not path.is_file():raise ValueError('找不到输入文件。要把一句选题做成片，请用 youliao 入口，详见 README.md。')
     base=path.parent
@@ -188,7 +189,12 @@ def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,
         s.pop('protected',None)
     dub=dubbing.compile_plan(data)
     if revisit is None:
-        if dub:
+        if mode=='doubao':
+            if not dub or voice:
+                raise ValueError('豆包配音需要启用智能配音且不能混用系统音色')
+            import doubao
+            timeline,wav=doubao.prepare(scenes,out,fps,dub,doubao_voice,doubao_approval,credential)
+        elif dub:
             if mode not in ('local','auto') or voice:
                 raise ValueError('智能配音只用于本机普通话，请勿同时指定其它声音')
             timeline,wav=dubbing.prepare(scenes,out,fps,dub)

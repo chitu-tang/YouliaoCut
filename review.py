@@ -67,7 +67,7 @@ def _level(src,dst,scenes,fps):
         for scene in scenes:
             tm=scene['timing']
             db=scene.get('review_gain_db',0)
-            if not -6<=db<=6 or db and tm['mode'] not in ('local','say'):
+            if not -6<=db<=6 or db and tm['mode'] not in ('local','say','doubao'):
                 raise ValueError('不允许自动调整本段音量')
             stop=round(tm['end_frame']*rate/fps)
             data=w.readframes(stop-w.tell())

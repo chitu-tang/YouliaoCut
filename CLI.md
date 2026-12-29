@@ -2,6 +2,20 @@
 
 请先[安装](INSTALL.md)。在解压后的文件夹里执行 `sh youliao --quick` 可复刻蜡烛样片。有 `story.json` 时优先用它。也可以执行 `sh youliao --quick --plan examples/diagram.json` 试做剪纸示例。以上入口会把 MP4 和同名工程目录放进 videos。下文介绍自选模型及常规命令。
 
+## v0.10 可选豆包语音 3.0
+
+`--mode doubao` 显式启用云端旁白。`--doubao-voice wenrou` 选温柔淑女（默认），`--doubao-voice youyou` 选悠悠君子。用同一份稿和同一音色检查、预览、出片。下面用悠悠君子示范。
+
+```sh
+sh youliao --check --plan examples/moonlight.json --mode doubao --doubao-voice youyou
+sh youliao "池塘的月亮" --plan examples/moonlight.json --mode doubao --doubao-voice youyou --preview -o moon-doubao
+sh youliao --quick --plan examples/moonlight.json --mode doubao --doubao-voice youyou
+```
+
+只有第一条单纯检查并核价。预览和导出会实际配音，合成前在本机终端确认待发口播和费用。用同一项目的火山引擎豆包语音 API Key，按提示隐藏输入或用当前环境的 `DOUBAO_TTS_API_KEY` 提供。不要把密钥写进参数或分镜。不可与 `--dub off`、`--voice`、`--speaker` 或原声混用。旧稿明确关闭了 dubbing 时，如需启用请加 `--dub auto`。首次试音和权限排查见[豆包语音手册](DOUBAO.md)。
+
+`--quick --mode doubao` 必须有当前目录的 story.json 或提供 `--plan`，不会自动朗读蜡烛示例。非交互运行时先在环境中配置密钥，用上面的检查命令核对实际待发清单。仅在用户明确授权该清单和费用后，可在预览或出片命令后加 `--approve-doubao 本次确认码`，把占位文字替换为检查打印的 24 位值。稿件、音色或缓存变化后要重新检查。全部命中缓存时无需密钥和确认码。
+
 ## v0.9 智能配音与声音设计
 
 新选题按随包 Skill 开启 dubbing。试着给同一稿换声音，Windows 把开头的 `sh youliao` 换成 `.\youliao.cmd`。
@@ -94,6 +108,6 @@ sh youliao "把一张长方形纸折两次，会留下几条折痕？请说明�
 
 - **看成片**　默认在 episodes 下创建独立目录，build/film.mp4 是 1080p H.264 / AAC 成片。另有封面、字幕、含时间码的分镜、干声及时间线。
 - **看过程**　motion.jpg 展示每个自绘镜头的三个位置。check.json 记录每段旁白、总帧数、音画时长和文件指纹。来源或算式在 sources.txt。核验文件能排除空声和编码错误，事实与表现仍需人或助手复核。
-- **自己改**　编辑 project.json 的副本，执行 `sh youliao "原选题" --plan 修改稿.json -o revision`。使用 --preview 跳过最终视频编码，--check 只查数据。--plan 模式由当前助手或你自己提供编导结果，命令不会再次调用大模型。
+- **自己改**　编辑 project.json 的副本，执行 `sh youliao "原选题" --plan 修改稿.json -o revision`。使用 --preview 跳过最终视频编码，--check 只查数据。--plan 模式由当前助手或你自己提供编导结果，命令不会再次调用编导模型。若沿用豆包配音，需显式加上原来的云端配音和音色参数。
 - **换声音**　--mode local 使用本机普通话，智能配音开启时用 Kokoro，关闭时用 Piper。Mac 还可用 --mode say --voice Tingting。没有可用语音会报错，静音演示仅在底层明确指定。见 [配音与许可](VOICE.md)。
 - **剪自己的录音或视频**　[剪辑说明](EDITING.md) 提供逐行稿、字幕、原声和本地素材入口。需要自绘就看 [图形和动画规范](DRAW.md) 或 [随包 Skill](SKILL.md)。用包内 Python 执行 `-m unittest discover -s tests -v` 运行测试。

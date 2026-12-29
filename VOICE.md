@@ -1,8 +1,12 @@
 # 普通话旁白
 
+## 可选的豆包语音 3.0
+
+主包通过火山引擎[官方接口](https://docs.volcengine.com/docs/doubao-voice/seed-tts-3-0-http-streaming?lang=zh)使用预置音色，不包含云端模型或密钥。仅在选用 `--mode doubao` 并按提示确认新合成时发送待合成文字、参数和鉴权信息。授权、计费及 AI 内容标识按相应服务条款和实际用途核对。负责剪辑的助手不需要拿到密钥。[开通、试音、费用和错误码](DOUBAO.md)
+
 ## 新片的本地普通话
 
-启用 dubbing 时使用 [Kokoro v1.1 中文模型](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) 的 [sherpa-onnx int8 模型包](https://k2-fsa.github.io/sherpa/onnx/tts/all/Chinese-English/kokoro-multi-lang-v1_1.html)。模型随附 Apache-2.0 许可，见实际下载的 LICENSE 和 README。项目代码许可不替代模型与第三方数据许可。合成声音不涉及用户声音样本。请勿冒充他人。
+本地启用 dubbing 时使用 [Kokoro v1.1 中文模型](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) 的 [sherpa-onnx int8 模型包](https://k2-fsa.github.io/sherpa/onnx/tts/all/Chinese-English/kokoro-multi-lang-v1_1.html)。模型随附 Apache-2.0 许可，见实际下载的 LICENSE 和 README。项目代码许可不替代模型与第三方数据许可。合成声音不涉及用户声音样本。请勿冒充他人。
 
 安装器下载约 147 MB 的[固定模型包](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_1.tar.bz2)。归档 SHA-256 为 `6ea79a9e7384721688b715d0fd4075a057559ca98e82b17760ead993918c777c`。下载中断可重试。如需离线准备该模型，把校验正确的归档放在 `.runtime/kokoro-int8-multi-lang-v1_1.tar.bz2.part`，注意末尾的 .part。重跑安装器时会复核、提取所需的七个文件并试音。Python、媒体工具和旧配音需要分别就绪。
 
@@ -38,11 +42,11 @@ python cut.py examples/hello.txt -o voice-test --mode local --preview
 
 | 文件 | SHA-256 |
 | --- | --- |
-| [zh_CN-huayan-medium.onnx](https://huggingface.co/rhasspy/piper-voices/resolve/main/zh/zh_CN/huayan/medium/zh_CN-huayan-medium.onnx) | `9929917bf8cabb26fd528ea44d3a6699c11e87317a14765312420be230be0f3d` |
-| [zh_CN-huayan-medium.onnx.json](https://huggingface.co/rhasspy/piper-voices/resolve/main/zh/zh_CN/huayan/medium/zh_CN-huayan-medium.onnx.json) | `d521dc45504a8ccc99e325822b35946dd701840bfb07e3dbb31a40929ed6a82b` |
+| [zh_CN-huayan-medium.onnx](https://huggingface.co/rhasspy/piper-voices/resolve/6992629d6fdfcf57cbf19cae34e747a532a390f6/zh/zh_CN/huayan/medium/zh_CN-huayan-medium.onnx) | `9929917bf8cabb26fd528ea44d3a6699c11e87317a14765312420be230be0f3d` |
+| [zh_CN-huayan-medium.onnx.json](https://huggingface.co/rhasspy/piper-voices/resolve/6992629d6fdfcf57cbf19cae34e747a532a390f6/zh/zh_CN/huayan/medium/zh_CN-huayan-medium.onnx.json) | `d521dc45504a8ccc99e325822b35946dd701840bfb07e3dbb31a40929ed6a82b` |
 
 音色共约 63.2 MB。另需下载引擎和推理依赖。[Piper 1.9.2](https://pypi.org/project/piper-tts/1.9.2/#files) 发布了适合常见 Mac、Windows x64、Linux x64 和 Linux ARM64 的 Python 安装包。不同系统还受 ONNX Runtime 和媒体工具可用性影响。这版普通话通路已在 macOS Apple Silicon 和 Python 3.12 下实测，其他平台需真机复核。
 
 ## 许可与使用边界
 
-本项目的 MIT 许可只覆盖自有代码和文档。公开源码包不含 Piper 可执行文件、语音模型或训练素材。[Piper 引擎](https://pypi.org/project/piper-tts/1.9.2/) 标注 GPL-3.0-or-later。[语音仓库](https://huggingface.co/rhasspy/piper-voices) 标注 MIT，[Huayan 模型卡](https://huggingface.co/rhasspy/piper-voices/blob/main/zh/zh_CN/huayan/medium/MODEL_CARD) 把训练数据集许可标注为 Unknown。公开音色不等于已取得特定商业用途的全部权利。再分发第三方组件或商用前请单独核对相关条款，也可使用有权使用的自备录音。系统音色按对应平台条款使用。
+本项目的 MIT 许可只覆盖自有代码和文档。公开源码包不含 Piper 可执行文件、语音模型或训练素材。[Piper 引擎](https://pypi.org/project/piper-tts/1.9.2/) 标注 GPL-3.0-or-later。[语音仓库](https://huggingface.co/rhasspy/piper-voices) 标注 MIT，[Huayan 模型卡](https://huggingface.co/rhasspy/piper-voices/blob/6992629d6fdfcf57cbf19cae34e747a532a390f6/zh/zh_CN/huayan/medium/MODEL_CARD) 把训练数据集许可标注为 Unknown。公开音色不等于已取得特定商业用途的全部权利。再分发第三方组件或商用前请单独核对相关条款，也可使用有权使用的自备录音。系统音色按对应平台条款使用。

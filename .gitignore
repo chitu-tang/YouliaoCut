@@ -28,3 +28,5 @@ story*.json
 !demo/candles.srt
 drafts/
 /我的组件库/
+
+/豆包验证结果/

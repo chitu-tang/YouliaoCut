@@ -72,6 +72,9 @@ footer{border-top:1px solid var(--rule);padding:22px 0 36px}
 <p>粘贴给助手。等它做完，在回复里打开新片，或到 <strong>videos</strong> 找最新的 MP4。</p>
 </div>
 </article>
+<details open><summary>想换成豆包语音 3.0？</summary>
+<p>先在火山引擎<a href="https://console.volcengine.com/speech/new/setting/activate?projectName=default">开通管理</a>中查看「语音合成 3.0」和可用额度，在同一项目准备好<a href="https://console.volcengine.com/speech/new/setting/apikeys?projectName=default">豆包语音 API Key</a>。回到主文件夹，双击「验证豆包API」试一句。Mac 选 .command，Windows 选 .cmd。密钥只在本机终端提示时粘贴，输入时不显示字符，别发给助手。</p>
+<p>想先试做短片，把 examples 文件夹里的 moonlight.json 复制到主目录，改名为 story.json。已有同名稿件请先备份。也可以告诉助手「读 SKILL.md，用豆包语音讲个小鱼找月亮的故事，把分镜存为 story.json，先估算费用」。核对文件后双击「豆包出片」。确认发送的旁白和费用后再合成，可能消耗额度或扣费。想在本机配音，仍用「一键出片」。<a href="DOUBAO.md">试音与排错 ↗</a></p></details>
 <details open><summary>试试智能配音和导演</summary><p>告诉助手「读 SKILL.md，用 examples/pond.json 做一期谁碰碎了月亮」。成片旁有个同名文件夹。双击「配音台.html」，选一句话，切换干声、混音和成片。告诉助手哪句话想换个语气，重新生成一版。双击「导演台.html」，看看哪句话删了、哪幅画多停了一会儿，听听水滴落下的声音。双击「试看片.html」，开场三秒后自己选要不要继续。页面不上传反馈。</p></details>
 <details><summary>出片后怎么知道它改了什么？</summary><p>电脑会先做一版，检查画面和声音，尝试修复，再复检。打开 videos 里和成片同名的文件夹，双击「审片台.html」，点记录即可查看修改前后同一帧。初版保留在 review 文件夹。还要听听读音、核对事实。<a href="REVIEW.md">详细说明 ↗</a></p></details>
 <details open><summary>怎样让插画跟着讲解动起来？</summary><p>正常说出选题就行。助手会安排不同物件一起出现，根据旁白决定动作时间，跨镜跟随同一个物件。想试试，告诉助手「用 examples/flight.json 做一次纸飞机短片」。再打开视频同名文件夹里的「编排手记.txt」和「节拍核验.jpg」。</p></details>
@@ -82,7 +85,7 @@ footer{border-top:1px solid var(--rule);padding:22px 0 36px}
 <details><summary>第一次使用时，为什么会弹出提示？</summary><p>安装需要联网下载配音和剪辑工具。请核对文件来源、程序和目录后按需授权，不要关闭系统保护。若下载失败，网络恢复后可重试。苹果芯片 Mac 已实测，其他系统及两款助手的账号权限请以实际运行为准。</p></details>
 <details><summary>需要额外购买服务或上传录音吗？</summary><p>试做蜡烛和本机配音剪辑无需付费或上传录音。新题目需要你自己的 AI 助手，可能消耗助手额度。对话按对应平台规则处理，别发敏感资料。这个页面只播放包内视频，修改后的文字只在本页临时保留。</p></details>
 </main>
-<footer><span>友聊剪辑　·　0.9.0</span><a href="https://github.com/chitu-tang/YouliaoCut/blob/main/PLATFORMS.md">查看两款助手的技能导入步骤 ↗</a></footer>
+<footer><span>友聊剪辑　·　0.10.0</span><a href="https://github.com/chitu-tang/YouliaoCut/blob/main/PLATFORMS.md">查看两款助手的技能导入步骤 ↗</a></footer>
 <script>
 const tips = [document.querySelector('#where').textContent,'点「新工作任务」，选「本地电脑」，点「项目 → 通过本地文件夹创建项目」，选择 YouliaoCut 文件夹。','用能读写本地文件、运行程序的助手打开 YouliaoCut 文件夹。确认它能读到 SKILL.md。'];
 const tabs = document.querySelectorAll('nav button');
