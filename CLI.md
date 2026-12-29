@@ -1,5 +1,14 @@
 # 用命令行制作和修改视频
 
+## v0.12 中文图文匹配和本机连读
+
+```sh
+sh youliao --install-vision
+sh youliao --quick --plan examples/moon-vision.json --media examples/moon-media --vision --natural --no-library
+```
+
+`--vision` 在本机对比文字、真实视频帧和照片，再按旁白选片段。`--natural` 启用本机中文连读。两个选项可单用。见[选镜及剪点](VISION.md)、[更换音色与听对照](NATURAL.md)。
+
 新项目先读 [v0.11 混合剪辑](MIX.md)。用 `--media` 选择核过来源的画面，按字幕切入实拍、照片或录屏。图解与原画可单独使用，也可作缺素材时的备选。全实拍稿按混剪手册设置。双击「混合出片」可运行随包示例。
 
 请先[安装](INSTALL.md)。在解压后的文件夹里执行 `sh youliao --quick` 可复刻蜡烛样片。有 `story.json` 时优先用它。也可以执行 `sh youliao --quick --plan examples/diagram.json` 试做剪纸示例。以上入口会把 MP4 和同名工程目录放进 videos。下文介绍自选模型及常规命令。

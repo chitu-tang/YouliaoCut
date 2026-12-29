@@ -35,7 +35,7 @@ def brief(topic):
 根对象包含 title、editorial、visual_design（设为 true）、scenes。只有用户本次明确要署名才加 channel，默认整个工程省略该字段。editorial 包括 mode（math 或 story）、topic（原题）、question（具体问题）、audience、premise（核查假设）、angle（主张）、counterpoint（替代解释）、discarded（删改理由）、voice（口吻），均为非空单行文字。每镜 role 填 question、example、math 或 view。虚构故事不用 math。算术题须有根数组 math_checks，每项如 {{"scene":3,"expression":"5+1","template":"总共读了{{n}}页。"}}。scene 从 1 开始。template 必须完整照抄该镜口播，含标点，仅把待验整数替换为 {{n}}。expression 只含四则、数字、括号，结果为整数。独立复算。非整数可换单位。
 每镜 text 是普通话口播，数字和公式用自然中文读法。安排 5 到 9 镜，合计约 160 到 260 汉字。少用抽象口号，第一镜看见问题，结尾给出可以记住的答案。
 把可重复使用的原创通用道具画成以原点为中心的 symbols，镜头用 use 放置、缩放和移动。每个可收录的图形都在根级 library 登记，如 {{"伞":{{"query":"雨伞","tags":["umbrella"]}}}}。每个键都要在 symbols 提供本期画法。程序会优先使用本地匹配结果，没有就采用本期画法。只登记你本次原创、没有文字和隐私的完整通用物件。名称和别名 1 至 24 个中英文字符，同义称呼可省略。不登记整幕和标题。
-每镜另加 material 描述适合的画面，例如 {{"query":"岸边橘猫抬头","must":["橘猫"],"prefer":"auto"}}。可用 prefer 为 auto、photo、footage、screen、draw、component。遇到数字、推理和原理时用 component。图片不要扭曲成动物动作，动作缺素材就借视线和下一镜暗示；不得编造已找到的素材。每镜保留可离线使用的图解或插画备选。
+每镜另加 material 描述可见的对象、场景和景别，例如 {{"query":"岸边仰望天空的橘猫特写","prefer":"auto","moment":"calm"}}。用 moment 描述运动需要，可取 auto、active、calm、settle、impact。按字幕换画面可写 1 至 6 项数组，每项加 cue，从第 1 条起按字幕序号递增。让图文模型自行选择来源和入点，不填 id 或 in。明确要求的连续动作填 action。可用 prefer 为 auto、photo、footage、screen、draw、component。遇到数字、推理和原理时用 component。图片不要扭曲成动物动作，动作缺素材就借视线和下一镜暗示；不得编造已找到的素材。每镜保留可离线使用的图解或插画备选。
 至少 2 镜 kind 为 diagram，根据新题材从几何图元开始画具体物体，用运动、标注或颜色展示推导。不要只罗列文字。为保证无素材也能出片，备用镜头用 diagram，每镜写 visual.query，描述可见对象和动作。独立绘图时用同级的 draw 并给 visual.reason，不放 params。组件镜头只填 visual.params，不填 draw。两镜以上原创绘图，用全画幅 draw 或组件局部插画。支持的组件示例如下，将内容换成本题，自动检索会按动作及参数匹配。
 {component_examples()}每镜可加 emphasis 字符串数组和手切 captions 数组，必须与原文一致。不要输出任何音视频文件路径。
 新稿加根级 dubbing 对象，按以下配音手册设计每镜语气。

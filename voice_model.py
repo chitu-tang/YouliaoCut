@@ -112,10 +112,11 @@ class Engine:
                                       providers=['CPUExecutionProvider'])
         self.names=dict(x.split('->') for x in self.net.get_modelmeta().custom_metadata_map['id2speaker'].split(','))
 
-    def take(self,text,sid,speed,readings):
+    def take(self,text,sid,speed,readings,*,natural=False):
         if type(sid)!=int or not 3<=sid<=102 or not .6<=speed<=1.7:
             raise ValueError('请检查中文音色编号和语速')
-        ids,offsets=self.frontend.encode(text,readings)
+        options={'natural':True} if natural else {}
+        ids,offsets=self.frontend.encode(text,readings,**options)
         n=len(ids)
         if not 1<=n<=510 or len(offsets)!=n:
             raise ValueError('单句太长或未找到可读内容，请按意思拆句')

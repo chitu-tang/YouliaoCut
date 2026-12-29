@@ -29,6 +29,9 @@ TONES={
 }
 # Base rates normalise inherently different defaults, not the viewer's player speed.
 DEFAULTS={'story':3,'explain':69,'talk':34}
+NATURAL_DEFAULTS={'story':33,'explain':58,'talk':19}
+# Calibrated on sustained speech, not the former isolated short takes.
+NATURAL_RATES={19:.94,33:1.10,58:1.02}
 RATES={3:1.11,4:1.16,15:1.26,26:1.23,34:1.22,58:1.17,69:1.3,89:1.22,99:1.15}
 QUESTION=re.compile('[?？]')
 END=re.compile(r'[。！？?!；;]|(?<!\d)\.(?!\d)')
@@ -46,12 +49,22 @@ def _speed(x):
     return x
 
 
-def configure(source,mode=None,speaker=None,style=None):
-    if 'dubbing' not in source and mode is None and speaker is None and style is None:
+def configure(source,mode=None,speaker=None,style=None,*,natural=False):
+    if not natural and 'dubbing' not in source and mode is None and speaker is None and style is None:
         return source
     opt=source.get('dubbing',{})
-    _fields(opt,'mode style speaker speed readings','dubbing')
+    _fields(opt,'mode style speaker speed readings natural','dubbing')
+    if type(natural)!=bool or type(opt.get('natural',False))!=bool:
+        raise ValueError('dubbing.natural 只接受 true 或 false')
     opt=dict(opt)
+    if natural:
+        if mode=='off':raise ValueError('本机连读与关闭配音不能同时使用')
+        # Entering this profile from a legacy plan deliberately changes its
+        # baseline. Reopening an already directed natural plan is idempotent.
+        if not opt.get('natural'):
+            opt.pop('speaker',None)
+            opt.pop('speed',None)
+        opt.update(mode='auto',natural=True)
     if mode is not None:opt['mode']=mode
     if speaker is not None:opt['speaker']=speaker
     if style is not None:opt['style']=style
@@ -184,6 +197,49 @@ def _script(scene,style,index):
                 '按实际采用稿的语义和标点断句，按模型发音时长定位字幕。',warnings=notices)
 
 
+def _join(item,scene):
+    """Let one inference retain intonation across related clauses.
+
+    Keep explicitly timed gaps and local speed instructions. Do not restart
+    synthesis for a comma, a line break, a focus word or a tone label.
+    """
+    notes=scene.get('delivery',{}).get('cues',[])
+    starts=item['starts']
+    stops={starts[n['cue']]:n['pause_ms'] for n in notes if 'pause_ms' in n}
+    for note in notes:
+        if 'speed' in note:
+            idx=note['cue']-1
+            stops.setdefault(starts[idx],0)
+            if idx+1<len(starts):stops.setdefault(starts[idx+1],0)
+    blocks=[]
+    for g in item['groups']:
+        if (not blocks or g['a'] in stops or
+                g['b']-blocks[-1][0]['a']>62):
+            blocks.append([])
+        blocks[-1].append(g)
+    joined=[]
+    for i,block in enumerate(blocks):
+        raw=''.join(g['text'] for g in block)
+        span=sum(len(g['text']) for g in block)
+        pace=sum(len(g['text'])*g['speed'] for g in block)/span
+        gain=sum(len(g['text'])*g['gain'] for g in block)/span
+        last=block[-1]
+        # Preserve an explicitly marked focus. Finer prosody comes from
+        # model context and punctuation, never a prescribed pitch contour.
+        focus=next((g['focus'] for g in block if g['focus']),'')
+        pause=0 if i==len(blocks)-1 else stops.get(last['b'],last['pause_ms'])
+        joined.append(dict(a=block[0]['a'],b=last['b'],text=raw,key='natural',
+           tone='连读 · '+' / '.join(dict.fromkeys(g['tone'] for g in block)),
+           pitch=0.,gain=round(gain*.65,3),speed=pace,pause_ms=pause,focus=focus))
+    warnings=list(item['warnings'])
+    for block in blocks:
+        foci=list(dict.fromkeys(g['focus'] for g in block if g['focus']))
+        if len(foci)>1:
+            warnings.append('连读只轻提第一个焦点「'+foci[0]+'」，其余词语交给模型处理')
+    return dict(item,groups=joined,warnings=warnings,
+                contextual=not any('speed' in n for n in notes))
+
+
 def compile_plan(data):
     if not enabled(data):return None
     opt=data['dubbing']
@@ -193,9 +249,14 @@ def compile_plan(data):
     if style=='auto':
         style={'story':'story','math':'explain','research':'explain'}.get(data.get('editorial',{}).get('mode'),'talk')
     speaker=opt.get('speaker','auto')
-    if speaker=='auto':speaker=DEFAULTS[style]
+    natural=opt.get('natural',False)
+    if speaker=='auto':speaker=(NATURAL_DEFAULTS if natural else DEFAULTS)[style]
     items=[_script(s,style,i) for i,s in enumerate(data['scenes'],1)]
-    return dict(style=style,sid=speaker,speed=opt.get('speed',1),readings=opt.get('readings',{}),items=items)
+    cfg=dict(style=style,sid=speaker,speed=opt.get('speed',1),readings=opt.get('readings',{}),items=items)
+    if natural:
+        cfg['natural']=True
+        cfg['items']=[_join(item,s) for item,s in zip(items,data['scenes'])]
+    return cfg
 
 
 def _speech_bounds(samples):
@@ -234,7 +295,7 @@ def _shape(pcm,starts,group):
         pos=np.arange(len(x))
         envelope=np.clip(np.minimum(pos-left+width*.4,right-pos+width*.4)/width,0,1)
         envelope=.5-.5*np.cos(np.pi*envelope)
-        register+=.22*envelope
+        if tone!='natural':register+=.22*envelope
     # Derive the sample index of every token after the smooth resampling.
     durations=np.exp2(-register/12)
     clock=np.cumsum(durations)-durations
@@ -244,8 +305,10 @@ def _shape(pcm,starts,group):
     power=float(np.sqrt(np.mean(active**2)))
     # Conservative phrase levelling. Leave room for the separately mixed Foley.
     norm=min(3.5,.123/max(.01,power))
-    x=x*norm*10**((group['gain']+1.45*envelope)/20)
-    x=np.interp(sample,clock,x)
+    natural=tone=='natural'
+    accent=.65 if natural else 1.45
+    x=x*norm*10**((group['gain']+accent*envelope)/20)
+    if not natural:x=np.interp(sample,clock,x)
     peak=np.abs(x)
     x=np.sign(x)*np.where(peak>.73,.73+.143*np.tanh((peak-.73)/.143),peak)
     fade=min(RATE//300,len(x)//3)
@@ -256,16 +319,60 @@ def _shape(pcm,starts,group):
     return np.rint(x*32767).astype('<i2'),times
 
 
+def _breath(samples,starts,boundary):
+    """Only split at a confirmed quiet window next to the target punctuation."""
+    onset=starts.get(boundary)
+    previous=starts.get(boundary-2)
+    if onset is None or previous is None:return None
+    block=RATE//200
+    lo=max(previous+RATE//20,onset-round(.36*RATE))
+    hi=min(len(samples),onset+RATE//50)
+    count=(hi-lo)//block
+    if count<5:return None
+    levels=np.sqrt(np.mean(samples[lo:lo+count*block].astype(float).reshape(count,block)**2,axis=1))
+    # Twenty-five milliseconds below -58 dBFS. Never cut through a voiced
+    # syllable to meet a target gap. Fall back to separate synthesis instead.
+    edges=np.flatnonzero(np.diff(np.r_[False,levels<.00125,False]))
+    safe=[(a,b) for a,b in zip(edges[::2],edges[1::2]) if b-a>=5]
+    if not safe:return None
+    a,b=max(safe,key=lambda pair:pair[1]-pair[0])
+    return lo+(a+b)*block//2
+
+
+def _takes(engine,config,item):
+    groups=item['groups']
+    sid=config['sid']
+    natural=config.get('natural',False)
+    base=(NATURAL_RATES.get(sid,1.04) if natural else RATES.get(sid,1.2))
+    def rate(g):return max(.78,min(1.55,g['speed']*config['speed']*base))
+    text=''.join(g['text'] for g in groups)
+    if (natural and item.get('contextual') and 1<len(groups)<=6 and len(text)<=62
+            and all(END.search(g['text'][-1:]) for g in groups[:-1])):
+        # Synthesize adjacent phrases together. A short instruction can
+        # otherwise acquire an extra trailing sound in an isolated take.
+        speed=sum(len(g['text'])*rate(g) for g in groups)/len(text)
+        pcm,offsets=engine.take(text,sid,speed,config['readings'],natural=True)
+        cuts=[_breath(pcm,offsets,g['b']) for g in groups[:-1]]
+        if all(c is not None for c in cuts):
+            for group,a,b in zip(groups,[0,*cuts],[*cuts,len(pcm)]):
+                local={k-group['a']:max(0,v-a) for k,v in offsets.items()
+                       if group['a']<=k<group['b']}
+                yield group,speed,pcm[a:b],local,True
+            return
+    for group in groups:
+        speed=rate(group)
+        factor=speed/2**(group['pitch']/12)
+        options={'natural':True} if natural else {}
+        raw,starts=engine.take(group['text'],sid,factor,config['readings'],**options)
+        yield group,speed,raw,starts,False
+
+
 def perform(engine,config,item):
     chunks=[];rows=[];offsets={}
     sid=config['sid']
     cursor=0
-    for group in item['groups']:
-        speed=max(.78,min(1.55,group['speed']*config['speed']*RATES.get(sid,1.2)))
-        # Compensate the shift of the baseline register during inference.
-        factor=speed/2**(group['pitch']/12)
+    for group,speed,raw,starts,shared in _takes(engine,config,item):
         text=group['text']
-        raw,starts=engine.take(text,sid,factor,config['readings'])
         pcm,clock=_shape(raw,starts,group)
         if len(pcm)<RATE*.12:raise ValueError('发声过短，请将相邻短语连起来读')
         start=cursor
@@ -277,6 +384,7 @@ def perform(engine,config,item):
         row=dict(text=text,start=round(start/RATE,6),end=round(cursor/RATE,6),
                  speed=round(speed,4),pitch=group['pitch'],tone=group['tone'],gain=group['gain'],
                  focus=group['focus'],pause_ms=group['pause_ms'])
+        if config.get('natural'):row['shared_take']=shared
         rows.append(row)
         gap=group['pause_ms']*(RATE//1000)
         if gap:
@@ -293,6 +401,9 @@ def perform(engine,config,item):
         raise ValueError('无法分辨相邻两行字幕起点，请合并或重新断句')
     detail=dict(phrases=rows,marks=markers,reason=item['reason'],warnings=item['warnings'],
                 speaker=engine.names[str(sid)],sid=sid,style=STYLES[config['style']])
+    if config.get('natural'):
+        detail['engine']='Kokoro 中文 1.1 · 本机连读'
+        detail['natural']=True
     return take,detail
 
 
@@ -355,6 +466,9 @@ def report(folder,info,preview):
     record=dict(title=info['title'],preview=preview,engine=first.get('engine','Kokoro 中文 1.1'),speaker=first['speaker'],
                 sid=first['sid'],style=first['style'],fps=fps,seconds=round(info['frames']/fps,6),
                 summary=summary,shots=shots,warnings=[])
+    if first.get('natural'):
+        record['natural']=True
+        record['warnings'].append('本机连读不做后期移调。语气由标点、上下文、语速和音量共同影响。停顿数只统计额外插入的静音。')
     if 'voice_id' in first:
         record.update(voice_id=first['voice_id'],provider='doubao',model_id='doubao-seed-tts-3.0')
         record['warnings'].append('豆包语音为 AI 合成。每镜自然连读，句内停顿未单独计数。发布前请核对标识要求。')

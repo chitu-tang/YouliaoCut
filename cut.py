@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """YouliaoCut — build a verifiable local edit, region by region."""
 from __future__ import annotations
+from copy import deepcopy
 import argparse
 import hashlib
 import json
@@ -169,7 +170,7 @@ def preview_sheet(samples,out):
         page.save(out/name,quality=90,subsampling=0)
 
 def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,version='',revisit=None,paced=False,
-        doubao_voice='wenrou',doubao_approval=None,credential=None):
+        doubao_voice='wenrou',doubao_approval=None,credential=None,selection=None):
     path=Path(path).resolve()
     if not path.is_file():raise ValueError('找不到输入文件。要把一句选题做成片，请用 youliao 入口，详见 README.md。')
     base=path.parent
@@ -177,9 +178,11 @@ def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,
     custom=custom or {}
     data=project(path)
     scenes=plan(data,custom)
+    if selection is not None:
+        selection[0].original=deepcopy(scenes)
     if any('_media' in s for s in scenes):
         import mix
-        mix.activate(scenes,base)
+        mix.activate(scenes,base,pending=selection is not None)
     fps=data['fps']
     for i,s in enumerate(scenes):
         transitions.validate(s,i)
@@ -225,6 +228,11 @@ def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,
     for s,tm,cc in zip(scenes,timeline,cues):
         if s['kind']=='diagram':motion.bind(s,tm,cc,fps)
         if s['kind']=='material':mix.sync(s,tm,cc,fps)
+    if selection is not None:
+        selector,source,report=selection
+        selector.conform(scenes,timeline,cues,fps,base)
+        selector.freeze(source,scenes,base,report)
+        path.write_text(json.dumps(source,ensure_ascii=False,allow_nan=False,indent=2)+'\n',encoding='utf-8')
     bridge.resolve(scenes,timeline,fps)
     if paced:
         import soundstage

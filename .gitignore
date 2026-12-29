@@ -33,3 +33,6 @@ drafts/
 /我的素材/
 /素材确认*/
 /生成任务*.json
+
+!examples/moon-media/pond.mp4
+!examples/moon-media/rain-pond.mp4

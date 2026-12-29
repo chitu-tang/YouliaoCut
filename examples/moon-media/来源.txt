@@ -1,6 +1,6 @@
-《月亮》示例照片来源
+《月亮》示例素材来源
 
-四张照片均由原作者按 CC0 1.0 贡献到公共领域。可以单独复制、修改、随作品分享，也可商用。项目代码的 MIT 许可不适用于这些照片。
+以下前四张照片均由原作者按 CC0 1.0 贡献到公共领域。可以单独复制、修改、随作品分享，也可商用。项目代码的 MIT 许可不适用于这些照片。
 CC0 1.0 说明和完整条款
 https://creativecommons.org/publicdomain/zero/1.0/
 
@@ -36,3 +36,30 @@ Bright orange goldfish (Carassius auratus) over gravel in Lucknow Zoo Aquarium
 许可  CC0 1.0
 来源及授权记录  https://commons.wikimedia.org/wiki/File:Bright_orange_goldfish_%28Carassius_auratus%29_over_gravel_in_Lucknow_Zoo_Aquarium.jpg
 仅移除嵌入的拍摄元数据，保留原始像素与色彩配置。
+
+下面三件素材须保留署名和许可。它们不适用代码的 MIT 许可。
+
+橘猫仰望（portrait.jpg）
+A beautiful ginger cat stands on a stump and looks away. Street portrait
+摄影  Jernej Furman
+许可  CC BY 2.0   https://creativecommons.org/licenses/by/2.0/
+原始发布页  https://www.flickr.com/photos/91261194%40N06/52829663050/
+来源和许可记录  https://commons.wikimedia.org/wiki/File:A_beautiful_ginger_cat_stands_on_a_stump_and_looks_away._Street_portrait_(52829663050).jpg
+移除拍摄元数据，不改原始像素。
+
+池塘锦鲤（pond.mp4）
+Koi carp in a park.webm
+摄影  The Nature Box
+许可  CC BY 4.0   https://creativecommons.org/licenses/by/4.0/
+来源和许可记录  https://commons.wikimedia.org/wiki/File:Koi_carp_in_a_park.webm
+取原片第 3 至 23 秒，从 WebM 转码为静音 H.264 MP4，缩至 1280×720，未改变播放速度。
+
+雨滴和涟漪  /  rain-pond.mp4
+
+Rain at the Duck Pond in Sonoma - September 2022 - Sarah Stierch.webm
+摄影  Sarah Stierch（Wikimedia Commons 用户 Missvain）
+原始文件与许可记录  https://commons.wikimedia.org/wiki/File:Rain_at_the_Duck_Pond_in_Sonoma_-_September_2022_-_Sarah_Stierch.webm
+许可  CC BY 4.0   https://creativecommons.org/licenses/by/4.0/
+改动  WebM 转无声 MP4，从 1920×1440 画面中裁出 1280×720 池水区域，输出为 24 帧每秒，保留原播放速度。
+
+请随作品保留原片题名、作者、出处、许可链接和改动说明。该视频不适用主包代码的 MIT 许可。

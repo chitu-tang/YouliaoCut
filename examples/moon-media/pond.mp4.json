@@ -1,0 +1,33 @@
+{
+  "title": "Koi carp in a park.webm",
+  "source": "https://commons.wikimedia.org/wiki/File:Koi_carp_in_a_park.webm",
+  "preview": "https://commons.wikimedia.org/wiki/File:Koi_carp_in_a_park.webm",
+  "author": "The Nature Box",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0",
+  "attribution": "",
+  "credit": "Own work",
+  "kind": "footage",
+  "tags": [
+    "池塘",
+    "游动",
+    "白色",
+    "锦鲤",
+    "鲤鱼",
+    "水面",
+    "水波"
+  ],
+  "reviewed": true,
+  "changes": "取原片第 3 至 23 秒，从 WebM 转码为静音 H.264 MP4，未改变播放速度。随包版缩至 1280×720，重新压缩",
+  "sha256": "18dc05ed2182f84e4df12f5162318d9e5cc814778f945bec8e1bf6288473e067",
+  "source_size": 73816858,
+  "source_sha1": "db943a843a3ca7b259a821bcca0c21e866506b52",
+  "source_mime": "video/webm",
+  "source_width": 1920,
+  "source_height": 1080,
+  "focus": [
+    0.5,
+    0.47
+  ],
+  "input_sha256": "52e6fc877ad3894851b0e46f3a5d484a081623590385d0f97334515667bdc136"
+}

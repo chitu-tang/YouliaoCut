@@ -11,7 +11,7 @@ import media_library as library
 import media_render
 
 TYPES = {*library.LABELS, 'auto', 'draw', 'component'}
-FIELDS = {'query','look','zoom','prefer','must','avoid','required','focus','fit','motion','in','cue','action','id','prompt'}
+FIELDS = {'query','look','zoom','prefer','must','avoid','required','focus','fit','motion','moment','in','cue','action','id','prompt'}
 ACT = re.compile('抬爪|抬起爪|挥爪|转身|奔跑|走路|跳跃|跳起|飞奔|追逐|奔向|拥抱|摇头|打滚|摔倒|起飞|落水|游动|奔腾|握手|眨眼')
 UI = re.compile('界面|屏幕|录屏|点击|按钮|鼠标|菜单|截图|网页操作')
 LOGIC = re.compile('公式|推导|对比图|示意图|柱状|折线图|流程图|坐标轴|百分比|计算过程|数量关系|原理图')
@@ -48,6 +48,8 @@ def validate(scene):
             raise ValueError('请检查素材 motion 或 required')
         if part.get('look','natural') not in ('natural','moonlight'):
             raise ValueError('look 可选 natural 或 moonlight')
+        if part.get('moment','auto') not in ('auto','active','calm','impact','settle'):
+            raise ValueError('moment 只支持 auto、active、calm、impact、settle')
         zoom = part.get('zoom',1)
         if type(zoom) not in (float,int) or not 1 <= zoom <= 2.5:
             raise ValueError('照片 zoom 为 1 到 2.5 倍')
@@ -86,7 +88,7 @@ def intention(s, item):
     return q, want, why
 
 
-def ranked(s, item, q, want, assets, used, previous, rejected=None):
+def ranked(s, item, q, want, assets, used, previous, rejected=None, *, semantic=False):
     if want in ('draw','component'):
         return []
     must = [norm(t) for t in item.get('must',[])]
@@ -117,18 +119,18 @@ def ranked(s, item, q, want, assets, used, previous, rejected=None):
         names = [norm(t) for t in [a['title'],*a['tags']]]
         def contains(t):
             return t and any(t in x for x in names)
-        conflict = [t for t in avoid if contains(t)]
+        conflict = [t for t in dict.fromkeys(avoid) if contains(t)]
         if conflict and rejected is not None and any(t and t in request for t in names):
             rejected.append(dict(id=a['sha256'][:12],name=a['name'],reason='画面冲突，含有'+'、'.join(conflict)))
         if conflict or any(not contains(t) for t in must):
             continue
         if action and (kind not in ('ai_video','footage','screen') or not a['duration']
-                                   or norm(action) not in names):
+                                   or ((not semantic or item.get('action')) and norm(action) not in names)):
             if rejected is not None and (must or any(t and t in request for t in names)):
                 rejected.append(dict(id=a['sha256'][:12],name=a['name'],reason='没有可核对的连续动作 '+action))
             continue
         hits = sorted({t for t in names if t and t in request and (len(t)>1 or t==request)})
-        if not (must or hits or item.get('id')):
+        if not (semantic or must or hits or item.get('id')):
             continue
         if item.get('zoom',1)>1 and a['duration'] is not None:
             continue
@@ -154,9 +156,28 @@ def kind_can_tint(scene,a):
     return a['kind']!='screen' and scene.get('role')!='fact'
 
 
-def compose(data, folder=None, own=False):
+def clip_for(s,item,q,a):
+    cue=item.get('cue',1)
+    video = a['duration'] is not None
+    fit = item.get('fit','contain' if a['width']<a['height'] else 'cover')
+    if a['kind']=='screen':
+        fit = 'contain'
+    tone = s.get('beat',{}).get('kind')
+    motion = item.get('motion','push' if tone in ('hook','show') else 'pull' if tone=='close' else 'still')
+    if fit=='contain' or video:
+        motion='still'
+    look = item.get('look','natural') if kind_can_tint(s,a) else 'natural'
+    pick = dict(a,cue=cue,query=q,look=look,zoom=item.get('zoom',1) if fit=='cover' else 1,start=item.get('in',a['start']),focus=item.get('focus',a['focus']),
+                fit=fit,motion=motion,file='assets/'+a['sha256']+Path(a['name']).suffix.lower())
+    return pick
+
+
+def compose(data, folder=None, own=False, *, selector=None):
     """Plan the full edit before any TTS. Each narration keeps a complete offline alternative."""
     assets,rejected = library.scan(folder,own)
+    if selector is not None:
+        selector.index(folder,assets,data)
+        rejected.extend(selector.issues)
     rows,used,tasks,missing = [],[],[],[]
     inspections = {}
     repairs = []
@@ -169,7 +190,9 @@ def compose(data, folder=None, own=False):
             cue = item.get('cue',1)
             prev = picks[-1]['sha256'] if picks else (used[-1] if used else None)
             rejected_parts = []
-            pool = ranked(s,item,q,want,assets,used,prev,rejected_parts)
+            pool = ranked(s,item,q,want,assets,used,prev,rejected_parts,semantic=selector is not None)
+            if selector is not None and pool:
+                pool = selector.preflight(i,s,item,q,want,pool,prev)
             # Inspect at each actual requested offset, including later uses of the same clip.
             while pool:
                 score,candidate,hits = pool[0]
@@ -177,7 +200,7 @@ def compose(data, folder=None, own=False):
                 key = (candidate['sha256'],start)
                 try:
                     if key not in inspections:
-                        inspections[key] = candidate if start==candidate['start'] else dict(candidate,
+                        inspections[key] = candidate if selector is None and start==candidate['start'] else dict(candidate,
                             **media_render.inspect_asset(Path(folder)/candidate['name'],candidate['kind'],start))
                     checked = inspections[key]
                     if any('接近纯色' in w for w in checked['warnings']):
@@ -201,17 +224,7 @@ def compose(data, folder=None, own=False):
                     missing.append(f'第 {i} 镜字幕 {cue}「{q}」')
                 continue
             _,a,_ = pool[0]
-            video = a['duration'] is not None
-            fit = item.get('fit','contain' if a['width']<a['height'] else 'cover')
-            if a['kind']=='screen':
-                fit = 'contain'
-            tone = s.get('beat',{}).get('kind')
-            motion = item.get('motion','push' if tone in ('hook','show') else 'pull' if tone=='close' else 'still')
-            if fit=='contain' or video:
-                motion='still'
-            look = item.get('look','natural') if kind_can_tint(s,a) else 'natural'
-            pick = dict(a,cue=cue,query=q,look=look,zoom=item.get('zoom',1) if fit=='cover' else 1,start=item.get('in',a['start']),focus=item.get('focus',a['focus']),
-                        fit=fit,motion=motion,file='assets/'+a['sha256']+Path(a['name']).suffix.lower())
+            pick=clip_for(s,item,q,deepcopy(a))
             picks.append(pick)
         if len(picks) != len(pieces):
             if any(x.get('required') or x.get('id') for x in pieces) and not missing:
@@ -258,7 +271,7 @@ def stage(data,root,out):
 
 
 
-def activate(scenes, base):
+def activate(scenes, base, *, pending=False):
     """Only use bundled copies. Recheck on direct re-edits of selected.json, too."""
     for i,s in enumerate(scenes):
         clips = s.pop('_media',None)
@@ -269,7 +282,7 @@ def activate(scenes, base):
             ext = file.suffix.lower()
             if (not re.fullmatch('[a-f0-9]{64}',c['sha256']) or ext not in media_render.IMAGES|media_render.VIDEOS
                 or c['file']!='assets/'+c['sha256']+ext or file.is_symlink() or file.parent.is_symlink()
-                or not file.is_file() or library.digest(file)!=c['sha256']):
+                or (not pending and (not file.is_file() or library.digest(file)!=c['sha256']))):
                 raise ValueError('素材副本缺失或有变化')
         s.update(kind='material', clips=clips, reason='使用已核对的本地素材')
         for k in ('_pairs','bridge','draw'):
@@ -287,6 +300,8 @@ def sync(scene,tm,cues,fps):
         if b<=a:
             raise ValueError('镜内切点重叠，请减少素材或调整字幕')
         c.update(first=a,last=b)
+        if c.get('scan_end') is not None and c['start']+(b-a)/fps>c['scan_end']+1e-5:
+            raise ValueError('返修会超出选定的连续素材范围')
         if b-a < fps*.55:
             c['warnings'].append('停留不足 0.55 秒，请看切点')
         if c['duration'] is not None:

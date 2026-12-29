@@ -180,10 +180,14 @@ class Frontend:
                 units[j]=units[j][:-1]+'2'
         return units
 
-    def encode(self,text,readings=None):
+    def encode(self,text,readings=None,*,natural=False):
         if not isinstance(text,str) or not text.strip():
             raise ValueError('配音文字不能为空')
         checked=self._readings(readings)
+        if natural:
+            # Colloquial shéi, and dī as in 一滴雨 (before 一 sandhi).
+            # Keep user-specified readings authoritative.
+            checked={'谁':{0:'ㄕㄟ2'},'滴':{0:'ㄉㄧ1'},**checked}
         ids,offsets=[],[]
         spoken=False
         def emit(seq,index):

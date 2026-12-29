@@ -1,0 +1,43 @@
+{
+  "title": "雨滴落入池塘，水面泛起圆形涟漪",
+  "source": "https://commons.wikimedia.org/wiki/File:Rain_at_the_Duck_Pond_in_Sonoma_-_September_2022_-_Sarah_Stierch.webm",
+  "preview": "https://commons.wikimedia.org/wiki/File:Rain_at_the_Duck_Pond_in_Sonoma_-_September_2022_-_Sarah_Stierch.webm",
+  "author": "Sarah Stierch（Missvain）",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0",
+  "attribution": "Sarah Stierch (CC BY 4.0)",
+  "credit": "Sarah Stierch，2022 年 9 月拍摄于美国加州索诺玛。",
+  "kind": "footage",
+  "tags": [
+    "雨点",
+    "雨滴",
+    "水滴",
+    "小雨",
+    "雨水",
+    "水面",
+    "池塘",
+    "倒影",
+    "涟漪",
+    "波纹",
+    "水纹",
+    "水波",
+    "落水",
+    "扩散",
+    "水花",
+    "岸边",
+    "滴落"
+  ],
+  "reviewed": true,
+  "changes": "WebM 转无声 MP4，从 1920×1440 画面中裁出 1280×720 池水区域，输出为 24 帧每秒，保留原播放速度。",
+  "sha256": "6e6959ca95ddf25b2f6afeca3cf350c3bee8d8b6a9a04d4a3ad19d387321a378",
+  "source_size": 17672215,
+  "source_sha1": "713a93eb6cc48edecf2919e0f0dd1e9c6c9c22fb",
+  "source_mime": "video/webm",
+  "source_width": 1920,
+  "source_height": 1440,
+  "original_title": "Rain at the Duck Pond in Sonoma - September 2022 - Sarah Stierch.webm",
+  "focus": [
+    0.51,
+    0.66
+  ]
+}

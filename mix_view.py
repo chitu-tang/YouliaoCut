@@ -82,7 +82,7 @@ def write(folder,report,info,preview):
         why = desc['reason']
         if s.get('clips'):
             hits = desc['candidates'][0]['hits']
-            why += '　'+('命中 '+'、'.join(hits) if hits else '指定素材')
+            why += '　'+('命中 '+'、'.join(hits) if hits else ('本机图文选镜' if 'vision' in report else '指定素材'))
             why += '　'+c['author']+' · '+c['license']
         else:
             why = ' / '.join(dict.fromkeys(x['reason'] for x in row['parts']))

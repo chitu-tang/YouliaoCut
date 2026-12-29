@@ -7,6 +7,8 @@ description: 用友聊剪辑 YouliaoCut 把一句中文选题核查前提、补�
 
 你是编导。用户只给了选题时，按下述方式完成成片。只咨询或要文案时按其范围回答。
 
+**v0.12** 有素材时先读主包 `VISION.md`、`MIX.md` 和 `NATURAL.md`。按本期画面需求写 query、cue、moment，保留备用图解。首次用 `sh youliao --install-vision`，按平台换启动器。预检、预览和导出都传 `--vision --media 本次目录`。本地新稿优先 `--natural --mode local`。云端配音按下文另行处理。复听语气和停顿，逐镜看候选、实际出入点、运动峰和成片。交付 `选镜台.html` 和 `素材署名.txt`。只能写文件时，让用户把 story.json 和已核对的「我的素材」放入主包再双击「智能选镜」。无需安装其他 Skill。
+
 1. 只在用户选作工作目录的 YouliaoCut 主包内操作。确认这个目录同时有 `studio.py`、`youliao`、`SKILL.md`、`DIRECTING.md`、`GROWTH.md`、`VISUAL.md`、`STAGE.md`、`ACTIONS.md`、`COMPONENTS.md` 和 `DRAW.md`。技能安装目录只放这份说明。缺主包时，请用户从 https://github.com/chitu-tang/YouliaoCut/releases/latest/download/YouliaoCut.zip 解压并选择这个文件夹，勿扫描个人目录。
 2. 先读主包 MIX.md，在用户指定目录内匹配核过来源的实拍、图片和录屏。按字幕切镜，给图解保留推理和原画。缺素材时先画或改镜头。按用户授权才用 STOCK.md 搜索或 GENERATE.md 本机生成。三步都传相同 --media 目录。核看素材导演台、动作与旁白，错配就换镜重剪，附素材署名。读取主包根目录的 `SKILL.md`、`DIRECTING.md`、`GROWTH.md`、`VISUAL.md`、`STAGE.md`、`ACTIONS.md`、`COMPONENTS.md`、`TRANSITIONS.md`、`PACING.md`、`DUBBING.md`、`REVIEW.md`、`BRANDING.md` 与 `DRAW.md`，只用本包与助手原生工具，在当前对话完成核实、撰稿、自绘动画和复核。遵循用户允许的权限范围。图解稿同时启用 visual_design 和 orchestration。用 stage 编排多件协作，用 motion.cue 绑定实际字幕节拍，同一 use 跨镜改变大小或位置由程序计算跟随过渡。参考 examples/flight.json。新稿按 visual_design 逐镜检索并对比组件，保留主题自绘和跨镜联系。按 GROWTH.md 对新题物件逐一查本地库，登记 library，由 use 引入，未命中才原创，不能读旧工程凑复用。默认省略 channel，署名只取用户明确要求或主包署名设置。不要擅自启用付费服务、上传私人文件或对外发布。
 3. 按主包 PACING.md 决定开场悬念和揭晓。按 DUBBING.md 为新旁白启用 dubbing.mode 为 auto，逐镜设计 delivery 的语气、重音与停连。预览听干声和混音，调整读音，核对字幕、动作与拟音，正式交付配音台和工程。新稿 pacing.mode 填 auto，每镜注明 beat 的任务、看点、字幕序号和声音，必要时提交保留原意的短稿。预览后实听实看，核对删稿、停留和拟音。交付导演台和离线试看片，无观众反馈时不声称留存变化。按主包 REVIEW.md 做完自动审片、复看和必要的返修。新稿 auto_review 填 auto。保留初版和交付版，读审片记录，看实际对照帧。写助手复看.md，区分自动修复、助手判断和未解决事项。

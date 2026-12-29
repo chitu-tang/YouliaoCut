@@ -1,0 +1,135 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; media-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>$title · 选镜台</title>
+<style>
+:root{color-scheme:dark;--ink:#eef3ef;--soft:#a7bbc7;--line:#2c4152;--mint:#8ae0c0;--warm:#ffcd85;--desk:#0c151e}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);background:var(--desk);font:16px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+main{max-width:1550px;margin:auto;padding:2.5vw 4vw 6vw;display:grid;grid-template-columns:minmax(320px,0.9fr) minmax(0,1.1fr);gap:4vw}
+aside{position:sticky;top:2vw;align-self:start;max-height:96vh;overflow-y:auto;padding-right:6px}
+h1,h2{line-height:1.35;margin:.35em 0 .65em}
+h1{font-size:clamp(26px,2.6vw,43px);letter-spacing:.015em}
+h2{font-size:clamp(18px,1.5vw,23px);font-weight:600}
+b,.link,a{color:var(--mint);font-weight:550}
+p{margin:12px 0}
+small,.small,p,.between{color:var(--soft);font-size:14px}
+button{font:inherit;color:inherit;cursor:pointer;padding:0;border:0;background:none}
+button,summary,a{touch-action:manipulation}
+button:focus-visible,summary:focus-visible,a:focus-visible,article:focus{outline:2px solid var(--mint);outline-offset:3px}
+a{text-underline-offset:.25em}
+button:hover,summary:hover{color:white}
+video{display:block;width:100%;border-radius:12px;aspect-ratio:16/9;background:black}
+.row,.between{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.between{justify-content:space-between}
+.brand{letter-spacing:.13em;font:550 14px/1.5 system-ui;color:var(--mint)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
+.stats div{border-top:1px solid var(--line);padding-top:9px}
+.stats strong{display:block;font:600 26px system-ui}
+aside details{margin:18px 0;max-width:62ch}
+nav{position:sticky;top:0;z-index:1;background:var(--desk);padding:8px 1px 15px;border-bottom:1px solid var(--line)}
+nav button,.play{border:1px solid #3a5365;border-radius:26px;padding:6px 14px;font-size:14px}
+nav button[aria-pressed="true"],.play:hover{background:var(--mint);color:#072923;border-color:var(--mint)}
+article{padding:22px 0 26px;border-bottom:1px solid var(--line);scroll-margin-top:95px}
+article.playing{box-shadow:-3px 0 0 var(--mint);padding-left:12px}
+.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.gallery img,.choice img,.asset img{display:block;width:100%;aspect-ratio:16/9;border-radius:7px;background:#0a1119;object-fit:contain}
+.flag{color:var(--warm);background:#3b3228;border-radius:5px;padding:1px 7px;font-size:13px}
+.amber{color:var(--warm)}
+.sub{font-size:15px;color:#dce5ee}
+.link{text-align:left}
+.timeline,.source{padding:14px 0 0}
+.track{position:relative;background:#2c4454;height:10px;margin:11px 2px 8px;border-radius:5px}
+.track i{position:absolute;top:0;height:100%;background:#7494aa;width:1px}
+.track .band{background:var(--mint);min-width:2px;border-radius:4px}
+.track .peak{width:3px;height:20px;top:-5px;background:var(--warm);border-radius:2px;box-shadow:0 0 0 1px #4b3924;transform:translateX(-50%)}
+.reason{background:#142332;border-radius:8px;padding:10px 13px;color:#dce9f0}
+summary{cursor:pointer;color:var(--soft);font-size:14px}
+.choices{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));margin:12px 0 8px}
+.choice{display:flex;align-items:stretch;flex-direction:column;text-align:left;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px;gap:4px}
+.choice img{margin-bottom:4px}
+.chosen{border-color:#517e77;background:#122825}
+.choice:hover{border-color:var(--mint)}
+.asset{display:flex;align-items:center;gap:15px}
+.asset>div{flex:1}
+.asset img{max-width:34%}
+ol,ul{list-style:none;padding:0;margin:6px 0}
+li{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:6px 0;font-size:14px}
+@media(max-width:900px){
+main{display:block;padding:22px 5vw 45px}
+aside{position:static;max-height:none;padding-right:0}
+nav{margin-top:18px}
+article{scroll-margin-top:122px}
+}
+@media(max-width:510px){
+nav button,.play{font-size:13px;padding:6px 9px}.row{gap:6px}.gallery{gap:3px}
+.asset{display:block}.asset img{max-width:none;margin:10px auto}
+.choices{grid-template-columns:1fr}
+.choice{display:block}.choice img{width:40%;float:left;margin-right:12px}
+.choice small,.choice>span:not(.between){display:block}
+}
+</style></head>
+<body><main>
+<aside>
+<div class="brand">YOULIAOCUT　 /　选镜台</div>
+<h1>$title</h1>
+$player
+<div class="stats">
+<div><strong>$assets</strong><small>件素材</small></div>
+<div><strong>$sampled</strong><small>帧画面分析</small></div>
+<div><strong>$encoded</strong><small>帧图文比对</small></div>
+</div>
+<p>模型　$model</p>
+<p>绿色标出剪进片里的原素材区间，金色竖线标出运动峰值。片段内时间从原素材开头算。点文件名可看这份素材最贴近哪三条画面需求。</p>
+<details><summary>怎样读这些数值？</summary>
+<p>图文相似度用来比较图像和分镜描述的接近程度。分数没有转换成置信度或正确率。选镜时看选中区间的平均值，素材页看整件素材中参与图文比对的帧均值。</p>
+<p>画质和运动按 0 到 1 计。画质综合清晰度和对比度，运动反映画面变化。推镜、晃动也会得高分。运动峰值只是待核对的时间点。动作切入模式在开头短窗口内寻找峰值。</p>
+<p>候选会先经过授权、场景和类型筛选，再按真实配音时长找连续区间。没有列入的图解和备用画面可在素材导演台复看。无法分析的素材共 $issues 件。</p>
+</details>
+<div class="row"><a href="素材导演台.html">素材导演台</a>　<a href="素材署名.txt">素材署名</a>　<a href="vision.json">完整选镜记录</a></div>
+</aside>
+<section>
+<nav class="row" aria-label="选择复看范围">
+<button data-tab="cuts" aria-pressed="true">选镜 · $decisions</button>
+<button data-tab="review" aria-pressed="false">建议复看 · $uncertain</button>
+<button data-tab="assets" aria-pressed="false">素材识别 · $assets</button>
+</nav>
+<div id="cuts">$cards</div>
+<p id="none" hidden>没有触发低区分度提示。建议仍复看关键动作和真实语境。</p>
+<div id="assets" hidden>$sources</div>
+</section></main>
+<script>
+const list=document.getElementById('cuts')
+const sources=document.getElementById('assets')
+const cards=Array.from(document.querySelectorAll('.decision'))
+const tabs=document.querySelectorAll('[data-tab]')
+const player=document.querySelector('video')
+function select(tab){
+  tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===tab)))
+  list.hidden=tab==='assets'
+  sources.hidden=tab!=='assets'
+  cards.forEach(c=>{c.hidden=tab==='review'&&c.dataset.low!=='1'})
+  document.getElementById('none').hidden=tab!=='review'||cards.some(c=>!c.hidden)
+}
+tabs.forEach(b=>b.onclick=()=>{
+  select(b.dataset.tab)
+  document.querySelector('nav').scrollIntoView({block:'start'})
+})
+document.querySelectorAll('[data-source]').forEach(b=>b.onclick=()=>{
+  select('assets')
+  const target=document.getElementById('source-'+b.dataset.source)
+  target.focus({preventScroll:true})
+  target.scrollIntoView({block:'start'})
+})
+if(player){
+  document.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>{
+    player.currentTime=Number(b.dataset.play)
+    player.play()
+    if(player.getBoundingClientRect().top<0)player.scrollIntoView({block:'start'})
+  })
+  player.ontimeupdate=()=>cards.forEach(c=>c.classList.toggle('playing',
+    player.currentTime>=Number(c.dataset.from)&&player.currentTime<Number(c.dataset.to)))
+}
+</script>
+</body></html>

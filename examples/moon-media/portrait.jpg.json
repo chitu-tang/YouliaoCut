@@ -1,0 +1,26 @@
+{
+  "title": "橘猫蹲在石阶上，抬眼望向右上方",
+  "tags": [
+    "橘猫",
+    "猫咪",
+    "猫",
+    "抬眼",
+    "抬头",
+    "仰望",
+    "望向上方",
+    "眼神"
+  ],
+  "author": "Jernej Furman",
+  "author_url": "https://www.flickr.com/people/91261194%40N06",
+  "license": "CC BY 2.0",
+  "license_url": "https://creativecommons.org/licenses/by/2.0/",
+  "source": "https://commons.wikimedia.org/wiki/File%3AA_beautiful_ginger_cat_stands_on_a_stump_and_looks_away._Street_portrait_%2852829663050%29.jpg",
+  "kind": "photo",
+  "reviewed": true,
+  "review_notes": "Wikimedia 文件页的 Flickr 来源与许可相符。橘猫视线偏画面右上，可接月亮。仅抬眼，不表现抬爪。",
+  "original_title": "A beautiful ginger cat stands on a stump and looks away. Street portrait",
+  "original_source": "https://www.flickr.com/photos/91261194%40N06/52829663050/",
+  "sha256": "8326fa43cbec9a2d90d3f9dfec4b53e4ccd7ff8475f3aa572f5dd2abaa529c19",
+  "changes": "移除 EXIF 等拍摄元数据，不改原始像素",
+  "input_sha256": "68991ee885746f313c6303acc9be7f815648ae9e0fbd7efb413612d78ab3eabd"
+}

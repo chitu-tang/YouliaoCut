@@ -6,7 +6,9 @@
 
 `examples/moon-media/` 内四张照片使用 CC0 1.0，另见[逐件来源与处理记录](examples/moon-media/来源.txt)。制作自己的视频时，请保留项目内的素材署名文件，核查所用素材和生成模型的许可。第三方服务、模型和下载的文件各有自己的使用条件。
 
-The four example photos in `examples/moon-media/` are supplied under CC0 1.0. See the accompanying source records. User media, generated files and third-party downloads are not covered by the code license.
+新增橘猫照片由 [Jernej Furman](https://www.flickr.com/photos/91261194%40N06/52829663050/) 按 [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) 提供。锦鲤和雨滴片段分别由 [The Nature Box](https://commons.wikimedia.org/wiki/File:Koi_carp_in_a_park.webm) 和 [Sarah Stierch](https://commons.wikimedia.org/wiki/File:Rain_at_the_Duck_Pond_in_Sonoma_-_September_2022_-_Sarah_Stierch.webm) 按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 提供。改动及署名要求见上方逐件来源。图文模型另行下载，见[模型来源](VISION_MODEL.md)。
+
+The two video clips are attributed to The Nature Box and Sarah Stierch under CC BY 4.0. The cat portrait is attributed to Jernej Furman under CC BY 2.0. See the [credits and modifications](examples/moon-media/来源.txt). The four other example photos in `examples/moon-media/` are supplied under CC0 1.0. See the accompanying source records. User media, generated files and third-party downloads are not covered by the code license.
 
 ## Scope of the MIT license
 
