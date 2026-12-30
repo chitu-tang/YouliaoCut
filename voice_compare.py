@@ -161,6 +161,8 @@ class Episode:
     def source_summary(self):
         counts=Counter(self.origins)
         line=' · '.join(f'{SOURCES[k]} {counts[k]} 镜' for k in SOURCES if counts[k])
+        if self.evidence.get('mode')=='story':
+            line=f"整篇 1 条录音 · 新请求 {self.evidence['new_api']} 次 · "+line
         return line+('　·　干声与凭证一致' if self.evidence else '')
 
     def interval(self,i):
@@ -174,7 +176,7 @@ class Episode:
               if self.film.is_file() else '<div class="no-film">该工程未导出正片，可单独听旁白</div>')
         action='<button data-action="film">▶ 看这一镜</button>' if self.film.is_file() else ''
         links=''.join(link(out,self.path/name,label) for name,label in [
-            ('复听台.html','复听台'),('配音凭证.json','配音凭证'),('选镜台.html','选镜台'),
+            ('连读台.html','连读台'),('复听台.html','复听台'),('配音凭证.json','配音凭证'),('选镜台.html','选镜台'),
             ('配音台.html','配音台'),('素材署名.txt','素材署名'),('build/film.mp4','原片')])
         return f'''<section class="player {side}" data-side="{side}">
         <header><div class="letter">{side}</div><div class="title"><b>{esc(self.tag)}　{esc(self.engine)}</b>
@@ -218,7 +220,7 @@ class Episode:
         if take.get('created_utc'):
             extra.append('记录时间 '+str(take['created_utc']))
         metrics=[('起止',f'{a:.2f} – {b:.2f} 秒'),('镜长',f'{dur:.2f} 秒'),('字速',cps),
-            ('镜尾留白',f'{tail*1000:.0f} 毫秒'),('干声均方根',self.levels[i])]
+            ('录音后补白',f'{tail*1000:.0f} 毫秒'),('干声均方根',self.levels[i])]
         metrics_html=''.join(f'<div><dt>{k}</dt><dd>{esc(v)}</dd></div>' for k,v in metrics)
         warnings=''.join(f'<p class="warn">{esc(v)}</p>' for v in x.get('warnings') or [])
         return f'''<section class="detail {self.side}" data-side="{self.side}">
@@ -273,7 +275,7 @@ def page(a,b,out,split,selection):
 {''.join(sections)}
 <details><summary>怎样读这些数据</summary>
 <p>两段对听从各自工程的 narration.wav 直接截取，保留镜尾和原有音量。画面按钮播放成片混音，旁白按钮播放干声。两版分别按自己的时间轴跳转，不变速。点击字幕可按字幕时间试听，换字处可能包含相邻音节。</p>
-<p>字速按汉字数除以记载的发声跨度估算，含句间等待。镜尾留白按分镜结束减去音轨中记录的发声结束计算。波形按每镜等分的 150 个区间显示峰值。均方根包含镜内停顿和镜尾。两项音量数据都不能直接衡量真人感。</p>
+<p>字速按汉字数除以记载的发声跨度估算，含句间等待。录音后补白只统计程序在录音后补的时间。自然换气可在复听台或连读台核对。波形按每镜等分的 150 个区间显示峰值。均方根包含镜内停顿和镜尾。两项音量数据都不能直接衡量真人感。</p>
 <p>语气和目标语速来自配音设计。真正的听感请对照录音。来源按各镜的生成记录显示。「本批续做」指同一配音批次中已经完成的段落。云端音色名称本身无法证明本次重新合成。</p>
 </details></main><script>{SCRIPT}</script></body></html>'''
 
@@ -416,16 +418,28 @@ def build(old,new,out):
     html=page(a,b,out,split,which)
     if any(out==p.path or p.path in out.parents for p in (a,b)):
         raise ValueError('为保护原片，请把比较页输出到工程之外')
-    if any((out/name).exists() for name in (PAGE,WAV)):
+    import compare_flow
+    blind = (any(x.evidence.get('mode')=='story' for x in (a,b))
+             and 2<=len(a.shots)<=30 and a.rate==b.rate==24000
+             and max(a.duration,b.duration)<=180
+             and all(x['text']==y['text'] for x,y in zip(a.shots,b.shots)))
+    files = (PAGE,WAV,compare_flow.PAGE) if blind else (PAGE,WAV)
+    if any((out/name).exists() for name in files):
         raise ValueError('对照结果已存在，请指定新的输出目录')
     out.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out) as tmp:
         temp=Path(tmp)
+        if blind:
+            compare_flow.write(a,b,temp)
+            html=html.replace('<section id="ab">','<p><a href="连读盲听.html">先盲听换镜和整篇，再揭晓版本 ↗</a></p><section id="ab">')
         (temp/PAGE).write_text(html,encoding='utf-8')
         with wave.open(str(temp/WAV),'wb') as output:
             output.setparams((1,2,a.rate,0,'NONE','NONE'))
             output.writeframes(raw)
         (temp/WAV).replace(out/WAV)
+        if blind:
+            (temp/compare_flow.PAGE).replace(out/compare_flow.PAGE)
+            print(out/compare_flow.PAGE)
         (temp/PAGE).replace(out/PAGE)
     print(f'A　{a.engine}　{a.source_summary()}')
     print(f'B　{b.engine}　{b.source_summary()}')

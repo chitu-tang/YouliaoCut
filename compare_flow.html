@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>连读盲听 · YouliaoCut</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10262b;color:#f7f4e8;font:16px/1.6 system-ui,"PingFang SC",sans-serif}
+main{max-width:760px;padding:34px 22px;margin:auto;overflow-wrap:anywhere}
+h1{font:600 clamp(25px,5vw,36px)/1.35 "Songti SC",serif;margin:8px 0 16px}
+h2{font-size:20px;line-height:1.4;margin:0}
+p{font-size:15px;color:#bed4ce;margin:6px 0 14px}
+small,.answer,#msg{color:#ffd69b;font-size:14px}
+section,footer{border-top:1px solid #42605e;padding:20px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button{font:inherit;color:inherit;background:#213e42;border:1px solid #597672;border-radius:9px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:disabled{opacity:.48;cursor:default}button:focus-visible{outline:3px solid #fff}
+button.live,button[aria-pressed=true],#go{background:#ffda9e;color:#122b31}
+.listen button{flex:1;text-align:left}.opts{margin:10px 0 0}.opts button{font-size:14px}
+.answer{white-space:pre-line;margin:10px 0 0}
+#msg{min-height:22px}
+@media(max-width:460px){main{padding:26px 14px}.opts button{flex:1;padding:6px 2px}.row{gap:6px}}
+</style>
+<main>
+<small>YouliaoCut　 /　 连读盲听</small>
+<h1 id="name"></h1>
+<p>每组的 A 和 B 单独洗牌。两边都听过再选，拿不准就选「差不多」。再按一次试听可暂停或继续，按 Esc 停止。所有声音和选择都只留在本页。</p>
+<div id="items"></div>
+<footer>
+<div class="row"><button id="go" disabled>揭晓版本</button><button id="again">重新打乱</button></div>
+<p id="msg" role="status"></p><p id="note"></p>
+</footer>
+</main>
+<script id="source" type="application/json">__DATA__</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const data=JSON.parse(el('source').textContent);
+el('source').textContent='';
+el('name').textContent=data.title;
+let active=null, revealed=false;
+const choices=[], rounds=[];
+function create(tag,parent,text,cls){
+  const node=document.createElement(tag);
+  if(cls) node.className=cls;
+  node.textContent=text;parent.append(node);return node;
+}
+function clip(v,group){
+  if(!v.bytes){
+    const raw=atob(v.wav);v.wav='';
+    v.bytes=new Uint8Array(raw.length);
+    for(let j=0;j<raw.length;j++)v.bytes[j]=raw.charCodeAt(j);
+  }
+  const lo=v.bounds[group.first], hi=v.bounds[group.end];
+  const header=v.bytes.slice(0,44), view=new DataView(header.buffer);
+  view.setUint32(4,36+hi-lo,true);
+  view.setUint32(40,hi-lo,true);
+  return URL.createObjectURL(new Blob([header,v.bytes.subarray(44+lo,44+hi)],{type:'audio/wav'}));
+}
+function stop(){
+  if(!active)return;
+  const {player,url,button,letter}=active;active=null;
+  player.pause();URL.revokeObjectURL(url);
+  button.classList.remove('live');button.textContent='▶　听 '+letter;
+}
+function progress(){
+  const n=choices.filter(x=>x!=null).length;
+  el('go').disabled=n!==rounds.length;
+  el('msg').textContent='已选 '+n+' / '+rounds.length+' 组';
+}
+function play(round,button,k,letter){
+  if(active && active.button===button && !active.player.paused){
+    active.player.pause();button.textContent='▶　继续 '+letter;return;
+  }
+  if(!active || active.button!==button){
+    stop();
+    const url=clip(data.versions[round.order[k]],round.group);
+    const player=new Audio(url);
+    active={button,letter,url,player};
+    player.onended=()=>{if(active && active.player===player)stop()};
+  }
+  const playing=active;
+  button.classList.add('live');button.textContent='Ⅱ　暂停 '+letter;
+  playing.player.play().then(()=>{
+    if(active!==playing)return;
+    round.heard.add(k);
+    if(!revealed && round.heard.size===2)round.picks.forEach(b=>b.disabled=false);
+  }).catch(()=>{
+    if(active!==playing || playing.player.paused && button.textContent.includes('继续'))return;
+    stop();el('msg').textContent='音频未能播放。请用本机浏览器打开完整网页。';
+  });
+}
+data.groups.forEach((group,i)=>{
+  const section=create('section',el('items'),'');
+  const row=create('div',section,'','row');
+  create('h2',row,group.label);
+  create('small',row,'第 '+(group.first+1)+'–'+group.end+' 镜');
+  create('p',section,group.hint);
+  const listen=create('div',section,'','row listen');
+  const opts=create('div',section,'','row opts');
+  const round={group,order:Math.random()<.5?[0,1]:[1,0],heard:new Set(),answer:create('div',section,'','answer')};
+  rounds.push(round);
+  round.picks=['更喜欢 A','更喜欢 B','差不多'].map((label,k)=>{
+    const b=create('button',opts,label);b.disabled=true;b.setAttribute('aria-pressed','false');
+    b.onclick=()=>{choices[i]=k;round.picks.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));progress()};
+    return b;
+  });
+  ['A','B'].forEach((letter,k)=>{
+    const b=create('button',listen,'▶　听 '+letter);
+    b.onclick=()=>play(round,b,k,letter);
+  });
+});
+el('go').onclick=()=>{
+  stop();revealed=true;el('go').hidden=true;
+  rounds.forEach(r=>{
+    r.picks.forEach(b=>b.disabled=true);
+    r.answer.textContent=r.order.map((j,k)=>(k?'B':'A')+'　'+data.versions[j].label).join('\n');
+  });
+  el('msg').textContent='每组下方已显示实际版本，可以回听。';
+  el('note').textContent=(data.identical?'两版干声完全相同。':'')+
+    '两版稿件逐镜一致，按各自的时间线连续截取原速干声，保留音量、呼吸和镜间停顿，不含拟音。同一段话重新合成也可能读得不同。选择反映个人偏好，片段与整篇有重复，不能按票数估算真人感提升。';
+};
+el('again').onclick=()=>location.reload();
+document.addEventListener('keydown',event=>{if(event.key==='Escape')stop()});
+progress();
+</script></html>

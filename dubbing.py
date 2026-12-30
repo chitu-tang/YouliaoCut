@@ -53,7 +53,10 @@ def configure(source,mode=None,speaker=None,style=None,*,natural=False):
     if not natural and 'dubbing' not in source and mode is None and speaker is None and style is None:
         return source
     opt=source.get('dubbing',{})
-    _fields(opt,'mode style speaker speed readings natural emotion','dubbing')
+    _fields(opt,'mode style speaker speed readings natural emotion continuity','dubbing')
+    if 'continuity' in opt:
+        from continuous import validate
+        validate(opt['continuity'])
     if type(opt.get('emotion',False))!=bool:
         raise ValueError('dubbing.emotion 必须是布尔值')
     if type(natural)!=bool or type(opt.get('natural',False))!=bool:
@@ -261,6 +264,8 @@ def compile_plan(data):
     if opt.get('emotion'):
         import emotion
         emotion.attach(cfg,data['scenes'])
+        from continuous import direction
+        cfg['story_direction']=direction(cfg,opt.get('continuity',{}))
     return cfg
 
 
@@ -495,7 +500,11 @@ def report(folder,info,preview):
         record['warnings'].append('本机连读不做后期移调。语气由标点、上下文、语速和音量共同影响。停顿数只统计额外插入的静音。')
     if 'voice_id' in first:
         record.update(voice_id=first['voice_id'],provider='doubao',model_id='doubao-seed-tts-3.0')
-        record['warnings'].append('豆包语音为 AI 合成。每镜自然连读，句内停顿未单独计数。发布前请核对标识要求。')
+        if first.get('story_direction'):
+            record['story_direction']=first['story_direction']
+            record['warnings'].append('豆包语音为 AI 合成。全篇共用一条原声，逐镜说明仅作复听目标。停顿数不含朗读自带的停顿。发布前请核对标识要求。')
+        else:
+            record['warnings'].append('豆包语音为 AI 合成。每镜自然连读，句内停顿未单独计数。发布前请核对标识要求。')
     if not preview:record['film_sha256']=cut.digest(folder/'build/film.mp4')
     (folder/'voice.json').write_text(json.dumps(record,ensure_ascii=False,indent=2,allow_nan=False)+'\n',encoding='utf-8')
     voice_view.write(folder,record)

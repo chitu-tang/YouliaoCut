@@ -170,7 +170,8 @@ def preview_sheet(samples,out):
         page.save(out/name,quality=90,subsampling=0)
 
 def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,version='',revisit=None,paced=False,
-        doubao_voice='wenrou',doubao_approval=None,credential=None,selection=None,fresh_batch=None,resume_batch=None,listener=None):
+        doubao_voice='wenrou',doubao_approval=None,credential=None,selection=None,fresh_batch=None,resume_batch=None,listener=None,
+        continuous=False):
     path=Path(path).resolve()
     if not path.is_file():raise ValueError('找不到输入文件。要把一句选题做成片，请用 youliao 入口，详见 README.md。')
     base=path.parent
@@ -203,7 +204,11 @@ def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,
         if mode=='doubao':
             if not dub or voice:
                 raise ValueError('豆包配音需要启用智能配音且不能混用系统音色')
-            if dub.get('emotion'):
+            if continuous:
+                from continuous import prepare as tell
+                timeline,wav=tell(scenes,out,fps,dub,doubao_voice,doubao_approval,
+                                  credential,fresh_batch,resume_batch,listener)
+            elif dub.get('emotion'):
                 import doubao_directed
                 timeline,wav=doubao_directed.prepare(scenes,out,fps,dub,doubao_voice,doubao_approval,
                                                      credential,fresh_batch,resume_batch,listener=listener)
@@ -219,7 +224,7 @@ def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,
                 timeline,wav=dubbing.prepare(scenes,out,fps,dub)
         else:
             timeline,wav=prepare(scenes,base,out,fps,mode,voice,data.get('track'))
-        if paced:
+        if paced and not continuous:
             import pacing
             timeline=pacing.retime(scenes,timeline,wav,fps)
     else:
@@ -231,7 +236,7 @@ def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,
     env=quiet_times(wav)
     cues=([captions(s,tm,env,fps) for s,tm in zip(scenes,timeline)] if revisit is None
           else [s['cues'] for s in edits['scenes']])
-    if paced and revisit is None:
+    if paced and revisit is None and not continuous:
         pacing.sustain(cues,timeline,fps)
     for s,tm,cc in zip(scenes,timeline,cues):
         if s['kind']=='diagram':motion.bind(s,tm,cc,fps)

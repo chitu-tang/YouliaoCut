@@ -166,7 +166,9 @@ def _volume(scene, dry, wet, peers):
     gain = max(-6.,min(6.,round(old+min(difference, -1.0-dry['peak']),2)))
     text = f"本镜有效旁白 {dry['db']:.1f} dBFS，同音色中位数 {baseline:.1f} dBFS。"
     # A mixed cohort with no consistent reference level may be intentional.
-    if 2*sum(abs(r['db']-baseline)<=3 for r in peers)<=len(peers):
+    if tm.get('continuous'):
+        yield _issue(scene,first,'voice_balance',text+'整篇连读保留原始强弱，请结合前后句复听。',evidence=evidence)
+    elif 2*sum(abs(r['db']-baseline)<=3 for r in peers)<=len(peers):
         yield _issue(scene, first, 'voice_balance',text+'各镜音量差异较大，缺少稳定参照，请复听。',evidence=evidence)
     elif (difference*(gain-old)<=0 or abs(gain-old)<2 or old
           or abs(difference-(gain-old))>4.4):
@@ -200,6 +202,7 @@ def repair(info, issues):
         if scene['timing']['mode'] not in ('local','say','doubao'):
             continue
         if issue['code']=='voice_balance':
+            if scene['timing'].get('continuous'):continue
             gain = issue['gain_db']
             if -6<=gain<=6 and not scene.get('review_gain_db'):
                 scene['review_gain_db'] = gain

@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; media-src 'self' file:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>友聊剪辑 · 连读台</title>
+<style>
+:root{--bg:#f8f8f1;--ink:#193831;--green:#006248;--deep:#123d36;--edge:#cbd8cf;--soft:#e1eee5;--muted:#526861;--gold:#ffd089;--mint:#aaf1cc}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:auto;padding:0 clamp(14px,4vw,58px) 24px;max-width:1440px;font:16px/1.6 system-ui,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;background:var(--bg);color:var(--ink)}
+h1,h2,p,figure{margin:0}
+a,summary{color:var(--green);text-underline-offset:4px}
+h1{font-size:clamp(26px,3.2vw,38px);line-height:1.3;letter-spacing:-.025em}
+h2{font-size:19px}
+.flex,nav,header,.between{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+nav{gap:14px}
+header,.between{justify-content:space-between}
+header{padding:16px 0;border-bottom:1px solid var(--edge);color:var(--green)}
+nav,summary,#byline,small,details,footer,.hint{font-size:14px}
+small,#byline,.hint,footer,details{color:var(--muted)}
+button{font:550 14px/1.4 system-ui,sans-serif;border-radius:10px;padding:9px 12px;color:inherit;background:none;border:1px solid var(--edge);cursor:pointer;touch-action:manipulation;min-height:40px}
+button:disabled{opacity:.4;cursor:default}
+button:not(:disabled):hover{background:var(--soft)}
+:focus-visible{outline:3px solid #e28623;outline-offset:3px}
+.intro{padding:19px 0}
+#byline{margin-top:4px}
+#origin{font-size:15px;font-weight:650;background:var(--soft);color:var(--green);padding:6px 12px;border-radius:9px}
+main{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(330px,1fr);gap:clamp(22px,3vw,50px)}
+article,aside{min-width:0}
+figure{background:var(--deep);color:#f5fff8;border-radius:18px;padding:clamp(14px,2vw,24px)}
+figure small,#clock,#state{color:#c0e2d6;font-size:14px}
+#state{margin-top:10px;min-height:1.6em}
+#state.warn{color:var(--gold)}
+figure button{border-color:#68897d}
+figure button:not(:disabled):hover,figure button[aria-pressed=true]{background:#336253}
+figure #all{background:var(--mint);color:#173c31;border-color:transparent}
+figure #all:hover{background:#d5ffe4}
+#live{color:var(--mint);font-weight:600}
+#quote{font:550 clamp(21px,2.1vw,29px)/1.56 "Songti SC","STSong",serif;margin:13px 0 17px;min-height:3.12em;letter-spacing:.015em}
+video{width:100%;aspect-ratio:16/9;margin:12px 0 0;background:#000;border-radius:8px}
+#graph{position:relative;margin:8px 0}
+canvas{display:block;width:100%;height:111px}
+#seek{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:crosshair}
+#graph:focus-within{outline:2px solid var(--gold);outline-offset:4px}
+#cursor{position:absolute;top:0;height:100%;width:2px;background:white;pointer-events:none}
+.legend{font-size:13px;color:#c0e2d6;margin:10px 0 16px;gap:14px}
+.legend i{height:10px;width:10px;display:inline-block;margin-right:6px;background:var(--mint);border-radius:2px}
+.legend i.pause{background:var(--gold)}
+.legend i.bound{border-radius:0;width:2px;background:#fff}
+#actor{margin-top:16px;padding:15px;background:var(--soft);border-radius:12px}
+#actor b,#target{color:var(--green)}
+#direction{margin-top:5px;font-size:15px}
+.block{margin-top:20px}
+#gaps,#cues{margin-top:11px}
+#gaps button{flex:1;min-width:73px;padding:6px 5px}
+#gaps button b{display:block;font-size:17px;font-weight:620}
+#gaps button span{font-size:12px;font-weight:500}
+#gaps button[aria-current=true]{background:#cdeadd;border-color:var(--green)}
+#gaps .similar{box-shadow:inset 0 -4px #e3aa52}
+#warn,#checks{font-size:14px;color:#88430f;margin-top:9px}
+#checks p{margin-top:4px}
+#detail{padding-top:14px;border-top:1px solid var(--edge)}
+#timing{margin-top:3px}
+#cues button{font-size:15px;padding:8px 10px;text-align:left}
+#cues span{color:var(--green);font-size:12px;display:block;font-weight:460;margin-bottom:3px}
+#cues [aria-current=true]{background:var(--soft);border-color:var(--green)}
+#list{margin-top:12px;max-height:86vh;overflow:auto;scrollbar-width:thin;border-bottom:1px solid var(--edge)}
+#list button{display:grid;grid-template-columns:29px minmax(0,1fr);gap:9px;text-align:left;align-items:baseline;padding:14px 12px;border:none;border-radius:0;border-top:1px solid var(--edge);width:100%;font:inherit}
+#list b{color:var(--green);font-size:18px}
+#list small{display:block;margin-top:6px;font-size:13px}
+#list em{display:inline-block;font-size:13px;font-style:normal;color:#88430f;font-weight:600;margin-left:9px}
+#list [aria-current=true]{background:var(--soft);box-shadow:inset 4px 0 var(--green)}
+#list .playing b:after{content:'▶';font-size:10px;display:block}
+#guide{margin-top:10px}
+details{padding:14px 0;margin:20px 0 14px;border-block:1px solid var(--edge)}
+details p{margin-top:8px}
+summary{cursor:pointer;font-weight:600}
+@media(max-width:880px){main{display:block}aside{margin-top:20px}#list{max-height:56vh}}
+@media(max-width:520px){header{padding:12px 0}nav{gap:12px}.intro{padding:14px 0}#controls{display:grid;grid-template-columns:1fr 1fr}#controls button{padding:8px 4px}#controls #all{grid-column:span 2}.legend{gap:8px}#gaps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#gaps button{min-width:0;padding:8px 0}#list button{padding:11px 9px}#clock{font-size:13px}canvas{height:92px}}
+</style>
+<header><b>YouliaoCut　/　连读台</b><nav>__NAV__</nav></header>
+<div class="between intro"><div><h1 id="title"></h1><p id="byline"></p></div><span id="origin"></span></div>
+<main>
+<article>
+<figure id="station">
+<div class="between"><span id="live"></span><span id="clock"></span></div>
+<audio id="audio" src="build/narration.wav" preload="metadata"></audio>
+<video id="film" playsinline preload="metadata" hidden></video>
+<p id="quote"></p>
+<div id="graph"><canvas id="wave" aria-hidden="true"></canvas><i id="cursor"></i><input id="seek" type="range" min="0" step=".01" value="0" aria-label="拖动定位整篇干声"></div>
+<div class="flex legend"><span><i></i>选中镜头</span><span><i class="bound"></i>分镜切点</span><span><i class="pause"></i>镜间气口</span></div>
+<div class="flex" id="controls">
+<button id="all">▶ 听整篇</button><button id="one">只听本镜</button><button id="context">连听前后</button><button id="movie">看成片</button><button id="pause">暂停</button>
+</div>
+<p id="state" role="status"></p>
+</figure>
+<section id="joins" class="block">
+<div class="between"><h2>听换镜的气口</h2><small>上句收声到下句起声的间隔（毫秒）</small></div>
+<div id="gaps" class="flex"></div>
+<p id="warn" hidden>金色短线标出长度相近的连续气口。点开听听是否每句话都停在同一拍。</p>
+</section>
+<section id="detail" class="block">
+<div class="between"><h2 id="target"></h2><small id="alignment"></small></div>
+<p class="hint" id="timing"></p>
+<div class="flex" id="cues" aria-label="点字幕听对应片段"></div>
+<div id="checks"></div>
+</section>
+<div id="actor"><div class="between"><b>全篇表演指令</b><small id="speed"></small></div><p id="direction"></p></div>
+</article>
+<aside>
+<div class="between"><h2>跟着旁白看分镜</h2><div class="flex"><button id="prev">上一镜</button><button id="next">下一镜</button></div></div>
+<div id="list"></div>
+<p class="hint" id="guide"></p>
+</aside>
+</main>
+<details><summary>怎样听出一段话是否连贯？</summary>
+<p>先闭眼听完整旁白，再点镜号连听相邻句子。听听角色说话时是否在回应前一句，讲述者换气时有没有打断意思。点「看成片」从选中镜头开始核对画面和声音。</p>
+<p>波形取自整篇干声。白线表示分镜切点，浅绿短线标出选中镜头的字幕起读时间，金色区间表示前后两镜间声音较轻的部分，可能包含呼吸。每 10 毫秒测一次，极短的停顿和轻声可能测不准。连续三个气口都达到 140 毫秒且相差不超过 60 毫秒时，会提示复听。没有可靠读数时显示横线。</p>
+<p>分镜里的情绪为表演目标。模型分类和节奏数据只帮助找出值得复听的地方，无法判断是否像真人。字幕按钮上方显示最终换字时间和对应的起读时间。起读时间优先取自合成服务的字词时间，标明估算或词内插值时请复听。画面可能提前几帧切入。</p>
+</details>
+<footer class="between"><span>仅在本机播放，保留整个工程目录即可复听。</span><span>按 Esc 停止</span></footer>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id), put=(id,text)=>{el(id).textContent=text};
+const data=JSON.parse(el('data').textContent), rows=data.shots, total=data.seconds;
+const num=n=>String(n).padStart(2,'0'), fmt=n=>n.toFixed(2);
+const names={word:'字词时间',interpolated:'词内插值',estimated:'估算时间'};
+const source={api:'整篇新合成 · 1 次请求',batch:'本批续做 · 未新发请求',cache:'整篇读回缓存 · 未新发请求'};
+const dry=el('audio'), film=el('film'), seek=el('seek'), buttons=[], gaps=[];
+let selected=0, live=-1, active=null, frame, generation=0, resumable=null;
+function add(parent,tag,text){
+  const node=document.createElement(tag);
+  if(text!=null)node.textContent=text;
+  parent.append(node);
+  return node;
+}
+put('title',data.title);
+put('byline',[data.preview?'预览':'交付版',data.engine,data.speaker,rows.length+' 镜',fmt(total)+' 秒'].join(' · '));
+put('origin',source[data.source]||'整篇录音');
+put('direction',data.instruction);put('speed','全篇语速 '+data.speed+' 倍');
+const approx=rows.filter(r=>r.alignment!=='word').length;
+put('guide',approx?approx+' 镜涉及估算或词内插值，请核对字幕和切点。':'镜头依照字词时间安排，点击任一镜可听原声。');
+seek.max=total;
+el('movie').hidden=!data.film;
+if(data.film)film.src='build/film.mp4';
+el('context').hidden=el('joins').hidden=rows.length===1;
+el('warn').hidden=!data.regular.length;
+
+function waveform(){
+  const canvas=el('wave'), scale=Math.min(3,window.devicePixelRatio||1);
+  const w=canvas.width=Math.round(canvas.clientWidth*scale), h=canvas.height=Math.round(canvas.clientHeight*scale);
+  const ctx=canvas.getContext('2d'), x=t=>t*w/total, r=rows[selected];
+  ctx.fillStyle='#27594d';ctx.fillRect(x(r.start),0,x(r.end-r.start),h);
+  const peaks=data.peaks, count=Math.min(peaks.length,Math.ceil(w/(2.6*scale)));
+  const step=w/count, height=h*.40/Math.max(1000,...peaks);
+  for(let i=0;i<count;i++){
+    const peak=Math.max(...peaks.slice(Math.floor(i*peaks.length/count),Math.floor((i+1)*peaks.length/count)));
+    const half=Math.max(scale*.6,height*peak);
+    ctx.fillStyle=i*step>=x(r.start)&&i*step<x(r.end)?'#aaf1cc':'#80afa0';
+    ctx.fillRect(i*step,h/2-half,Math.max(1,step*.65),2*half);
+  }
+  for(const cue of r.cues){
+    if(cue.anchor!=null){ctx.fillStyle='#aaf1cc';ctx.fillRect(x(cue.anchor),0,scale*2,h*.10)}
+  }
+  rows.slice(0,-1).forEach(s=>{
+    ctx.fillStyle='#ebfaf0';ctx.fillRect(x(s.end),0,scale,h*.9);
+    if(s.gap_ms>0){ctx.fillStyle='#ffd089';ctx.fillRect(x(s.offset),h*.93,Math.max(1,x(s.gap_ms/1000)),h*.07)}
+  });
+}
+function clock(t){
+  const i=rows.findIndex(r=>t<r.end);
+  const j=i<0?rows.length-1:i;
+  if(j!==live){
+    live=j;
+    put('live','镜 '+num(rows[j].shot)+'　'+(rows[j].emotion||rows[j].delivery||''));
+    put('quote',rows[j].text);
+    buttons.forEach((b,k)=>b.classList.toggle('playing',j===k&&!!active));
+  }
+  put('clock',fmt(t)+' / '+fmt(total)+' 秒');
+  el('cursor').style.left=Math.min(100,t*100/total)+'%';
+  seek.value=t;seek.setAttribute('aria-valuetext',fmt(t)+' 秒');
+  const current=rows[selected].cues;
+  [...el('cues').children].forEach((b,k)=>b.setAttribute('aria-current',
+    selected===j&&t>=current[k].at&&(k+1===current.length||t<current[k+1].at)));
+}
+function status(text,error=false){
+  el('state').classList.toggle('warn',error);put('state',text);
+}
+function stop(){
+  generation++;cancelAnimationFrame(frame);
+  for(const track of [dry,film]){
+    track.onended=track.ontimeupdate=track.onerror=null;
+    track.pause();
+  }
+  if(live>=0)buttons[live].classList.remove('playing');
+  resumable=active=null;el('pause').disabled=true;put('pause','暂停');
+}
+function play(track,start,end,label){
+  stop();
+  const generationAtStart=generation;
+  film.hidden=track!==film;el('quote').hidden=!film.hidden;
+  active={track,end,label};live=-1;clock(start);
+  status(label+'　'+fmt(start)+' – '+fmt(end)+' 秒');
+  el('pause').disabled=false;
+  function fail(){
+    if(generationAtStart!==generation)return;
+    stop();status('无法播放，请在本机浏览器打开本页并保留 build 中的音视频文件。',true);
+  }
+  function finish(){
+    if(generationAtStart!==generation)return;
+    stop();clock(end-.0001);status(label+' · 播放完毕');
+  }
+  function update(){
+    if(generationAtStart!==generation)return;
+    if(track.currentTime>=end||track.ended){finish();return}
+    clock(track.currentTime);
+    cancelAnimationFrame(frame);frame=requestAnimationFrame(update);
+  }
+  try{
+    if(track.seeking)track.load();
+    track.onerror=fail;track.onended=finish;
+    track.currentTime=start;
+    track.play().then(()=>{
+      if(generationAtStart===generation){track.ontimeupdate=update;update()}
+    }).catch(fail);
+  }catch(e){fail()}
+}
+function select(i){
+  stop();selected=i;
+  const r=rows[i];
+  film.hidden=true;el('quote').hidden=false;
+  el('prev').disabled=i===0;el('next').disabled=i===rows.length-1;
+  buttons.forEach((b,k)=>b.setAttribute('aria-current',k===i));
+  gaps.forEach((b,k)=>b.setAttribute('aria-current',k===i));
+  put('target','镜 '+num(r.shot)+'　'+(r.emotion||r.delivery||''));
+  put('alignment',(names[r.alignment]||'待核时间')+' · 第 '+r.first+' 帧切入（从 0 计）');
+  put('timing','画面 '+fmt(r.start)+' – '+fmt(r.end)+' 秒'+(r.onset==null?'':'　实测起声约 '+fmt(r.onset)+' 秒'));
+  const cues=el('cues');cues.replaceChildren();
+  r.cues.forEach((c,k)=>{
+    const b=add(cues,'button');
+    const time=r.alignment==='word'?'起读':'估读';
+    add(b,'span','字幕 '+fmt(c.at)+(c.anchor==null?'':' · '+time+' '+fmt(c.anchor))+' 秒');
+    b.append(c.text);
+    b.onclick=()=>play(dry,c.at,r.cues[k+1]?.at??r.end,'听字幕');
+  });
+  const checks=el('checks');checks.replaceChildren();
+  for(const text of r.notes)add(checks,'p',text);
+  clock(r.start);waveform();status('拖动波形可从任意位置开始听。');
+}
+function one(){const r=rows[selected];play(dry,r.start,r.end,'单镜干声')}
+rows.forEach((r,i)=>{
+  const b=add(el('list'),'button');buttons.push(b);
+  add(b,'b',num(r.shot));
+  const line=add(b,'span',r.text);
+  const note=add(line,'small',[fmt(r.start)+' 秒',r.emotion||r.delivery].filter(Boolean).join(' · '));
+  if(r.alignment!=='word')add(note,'em',names[r.alignment]||'时间待核');
+  if(r.notes.length)add(note,'em','建议复听');
+  b.onclick=()=>{select(i);one()};
+  if(i===rows.length-1)return;
+  const next=rows[i+1], gap=add(el('gaps'),'button');gaps.push(gap);
+  add(gap,'span',num(i+1)+' → '+num(i+2));add(gap,'b',r.gap_ms??'—');
+  if(data.regular.includes(i))gap.classList.add('similar');
+  gap.onclick=()=>{
+    select(i);
+    play(dry,Math.max(r.start,(r.offset??r.end)-1.35),Math.min(next.end,(next.onset??next.start)+1.35),'听换镜');
+  };
+});
+el('all').onclick=()=>play(dry,0,total,'整篇干声');
+el('one').onclick=one;
+el('movie').onclick=()=>play(film,rows[selected].start,total,'看成片');
+el('context').onclick=()=>play(dry,rows[Math.max(0,selected-1)].start,rows[Math.min(rows.length-1,selected+1)].end,'连听前后');
+el('prev').onclick=()=>select(selected-1);
+el('next').onclick=()=>select(selected+1);
+el('pause').onclick=()=>{
+  if(active){
+    const resume={...active,start:active.track.currentTime};
+    stop();resumable=resume;el('pause').disabled=false;put('pause','继续');status('已暂停');
+  }else if(resumable)play(resumable.track,resumable.start,resumable.end,resumable.label);
+};
+seek.oninput=()=>{stop();clock(Number(seek.value));status('松开后从这里播放干声。')};
+seek.onchange=()=>{
+  const at=Math.min(Number(seek.value),total-.01);
+  select(rows.findIndex(r=>at<r.end));
+  play(dry,at,total,'听干声');
+};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')select(selected)});
+window.addEventListener('resize',waveform);
+select(0);
+</script>
+</html>

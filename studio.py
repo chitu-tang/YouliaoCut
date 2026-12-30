@@ -28,7 +28,7 @@ import plan
 import visual
 import mix
 
-VERSION='0.14.0'
+VERSION='0.15.0'
 ROOT=Path(__file__).resolve().parent
 
 
@@ -156,6 +156,9 @@ def build(topic,data,out,mode='auto',height=1080,preview=False,voice=None,*,memo
                 recording['performance']=emotion.export(folder,info,preview)
                 if cloud and cloud.get('listener'):
                     recording['listening']=cloud['listener'].publish(folder,info,preview)
+                    if cloud.get('continuous'):
+                        import continuous
+                        recording['continuous']=continuous.publish(folder,info,preview)
             if not preview:result['dubbing']=recording
         memory.trace(data,info)
         if not preview:
@@ -183,7 +186,8 @@ def quick_plan(root):
         if not supplied.is_file() or supplied.is_symlink():
             raise ValueError('请把普通文件 story.json 放在一键出片旁边。')
         return supplied
-    if any(p.name.lower().startswith('story') and p.is_file() for p in root.iterdir()):
+    modules={'story_api.py','story_clock.py','story_desk.py','story_desk.html'}
+    if any(p.name.lower().startswith('story') and p.name not in modules and p.is_file() for p in root.iterdir()):
         raise ValueError('发现可能的分镜文件。请确认完整文件名为 story.json，留意多出的 .txt 或下载编号。')
     return root / 'examples' / 'candles.json'
 
@@ -215,11 +219,12 @@ def arguments(argv):
     p.add_argument('--install-vision',action='store_true',help='单独下载并核验中文图文模型，约 191 MB')
     p.add_argument('--install-mood',action='store_true',help='单独安装本机语音情绪分类模型')
     p.add_argument('--listen',action='store_true',help='审听、局部修复与复检，含情绪导演')
+    p.add_argument('--continuous',action='store_true',help='豆包一次讲完整篇，按实际声音剪画面。审听保留整条原声，不能逐镜重配')
     p.add_argument('--mood',action='store_true',help='启用已安装的语音情绪模型，含 --listen')
     p.add_argument('--retakes',type=int,default=0,metavar='上限',help='只给有问题的镜头另配一版，默认 0，最高 4，豆包须先核价授权')
     p.add_argument('--emotion',action='store_true',help='启用情绪导演和逐镜复听，使用 --mode doubao 或 --mode local')
     batch=p.add_mutually_exclusive_group()
-    batch.add_argument('--fresh-batch',metavar='编号',help='每镜都重新调用豆包，须用新批次编号，隐含 --emotion')
+    batch.add_argument('--fresh-batch',metavar='编号',help='用新批次全部重新配音。整篇连读发一次，逐镜模式每镜一次')
     batch.add_argument('--resume-batch',metavar='编号',help='仅接续同一份稿件、表演与音色的指定批次')
     p.add_argument('--natural',action='store_true',help='更连贯的本机中文配音，保留旧模式供比较')
     p.add_argument('--media',type=Path,metavar='目录',help='只从此目录匹配已核权的素材，启用混合剪辑')
@@ -254,6 +259,10 @@ def arguments(argv):
         if len(argv)!=1:p.error('请单独执行 --install-mood')
         return args
     if not 0<=args.retakes<=4:p.error('每期重配上限为 0 至 4')
+    if args.continuous:
+        if args.mode!='doubao':p.error('整篇连读需明确指定 --mode doubao')
+        if args.retakes:p.error('整篇连读保留完整表演，不能逐镜重配，请去掉 --retakes')
+        args.listen=True
     if args.retakes or args.mood:args.listen=True
     if args.listen:args.emotion=True
     if args.install_vision:
@@ -387,6 +396,7 @@ def _run(args,secret):
         directed=data.get('dubbing',{}).get('emotion')
         if directed and cloud:
             cloud.update(fresh_batch=args.fresh_batch,resume_batch=args.resume_batch)
+            if args.continuous:cloud['continuous']=True
         extra={'natural':True} if args.natural or (directed and args.mode in ('auto','local')) else {}
         data=dubbing.configure(data,dub_mode,args.speaker,args.style,**extra)
         if dubbing.enabled(data) and (args.mode=='say' or args.voice):
@@ -421,7 +431,10 @@ def _run(args,secret):
                 mix.explain(report)
             dub=dubbing.compile_plan(data)
             if cloud:
-                if dub and dub.get('emotion'):
+                if args.continuous:
+                    import story_api
+                    story_api.quote(data['scenes'],dub,cloud['doubao_voice'],args.fresh_batch,args.resume_batch)
+                elif dub and dub.get('emotion'):
                     import doubao_directed
                     doubao_directed.quote(data['scenes'],dub,cloud['doubao_voice'],args.fresh_batch,args.resume_batch,args.retakes)
                 else:

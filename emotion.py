@@ -82,6 +82,12 @@ def export(folder,info,preview):
                all_new_api=bool(shots) and counts['api']==len(shots),
                narration_sha256=digest(folder/'build/narration.wav'),
                film_sha256=voice.get('film_sha256'),shots=shots)
+    # counts refers to covered shots. An entire film may share one request.
+    if voice.get('story_direction'):
+        proof['new_api']=len({r['request_id'] for r in shots if r['source']=='api'})
+        proof.update(mode='story',story_direction=voice['story_direction'])
+        print(f"整篇连读    新请求 {proof['new_api']} 次    1 条原声覆盖 {len(shots)} 镜    来源 {shots[0]['source']}")
+    else:
+        print(f"逐镜声源    API 新请求 {counts['api']}    同批续做 {counts['batch']}    缓存 {counts['cache']}    本机 {counts['local']}")
     (folder/'配音凭证.json').write_text(json.dumps(proof,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-    print(f"逐镜声源    API 新请求 {counts['api']}    同批续做 {counts['batch']}    缓存 {counts['cache']}    本机 {counts['local']}")
     return dict(counts=dict(counts),all_new_api=proof['all_new_api'],review=voice_review.write(folder,info,preview))

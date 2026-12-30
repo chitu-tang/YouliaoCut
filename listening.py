@@ -228,7 +228,9 @@ class Listener:
         first=[self._speak(item,engine,config) for item in config['items']]
         return self.finish(scenes,out,fps,config,first,engine=engine)
 
-    def finish(self,scenes,out,fps,config,primary,alternates=None,key=None,*,engine=None):
+    def finish(self,scenes,out,fps,config,primary,alternates=None,key=None,*,engine=None,continuous=False):
+        if continuous and (self.limit or alternates or engine):
+            raise ValueError('整篇连读只审听，不逐镜替换声音')
         if len(primary)!=len(scenes) or len(primary)!=len(config['items']):
             raise ValueError('审听初配与镜头数量不一致')
         items=config['items']
@@ -237,7 +239,7 @@ class Listener:
         trials={}
         for i,(first,item) in enumerate(zip(primary,items),1):
             _inspect(first,item,self.model)
-            trials[i]=_repair(first,item,self.model)
+            trials[i]=(first,[]) if continuous else _repair(first,item,self.model)
             for f in first.report['findings']:
                 print(f"审听 {i:02}  {f['reason']}",flush=True)
         rank=sorted((i for i,(take,_) in trials.items() if _priority(take)>0),
@@ -257,6 +259,8 @@ class Listener:
                 return path.relative_to(root.parent).as_posix()
             row['before']=save('before',first.pcm)
             decision='无需改动' if not row['findings'] else '保留原读法，建议结合上下句复听'
+            if continuous:
+                decision='整篇连读保留原声，建议连听上下句' if row['findings'] else '沿用整篇原声'
             if deleted:
                 row['result']='fixed'
                 decision='缩短句中多余空白，未剪动有声字'
@@ -303,7 +307,7 @@ class Listener:
                     row['actions'].append('尝试重配。'+alternative['instruction'])
                 else:
                     row['actions'].append(f"本机连读改用 {alternative['speed']:.3f} 倍语速指令重试。")
-            elif i in rank:
+            elif i in rank and not continuous:
                 row['actions'].append('未在本次重配范围内，保留供复听。')
             removed=round(sum(b-a for a,b in deleted)*1000/RATE)
             if deleted:row['actions'].append(f'仅剪短 {removed} 毫秒低电平，已重算字幕时间。')
@@ -315,6 +319,8 @@ class Listener:
             self.rows.append(row)
             print(f'定稿 {i:02}  {decision}',flush=True)
             finished.append((best.pcm,best.detail))
+        if continuous:
+            return
         sequence=iter(finished)
         return dubbing.prepare(scenes,out,fps,config,performer=lambda _:next(sequence))
 
@@ -337,6 +343,8 @@ class Listener:
                    retakes=sum(bool(x['candidate_source']) for x in self.rows),
                    new_api=sum(x['source']=='api' for x in self.rows)+sum(x['candidate_source']=='api' for x in self.rows),
                    **{k:sum(x['result']==k for x in self.rows) for k in ('kept','fixed','accepted','reverted')})
+        if info['scenes'][0]['timing'].get('continuous'):
+            stats.update(continuous=True,new_api=int(self.rows[0]['source']=='api'))
         print(f"智能审听    提示 {stats['flagged']} 镜    缩短空白 {stats['fixed']} 镜    重配 {stats['retakes']} 镜    采用重配 {stats['accepted']} 镜")
         engine=info['scenes'][0]['timing']['delivery']['engine']
         listening_desk.write(folder,dict(title=info['title'],engine=engine,preview=preview,
