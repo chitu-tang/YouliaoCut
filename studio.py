@@ -28,7 +28,7 @@ import plan
 import visual
 import mix
 
-VERSION='0.13.0'
+VERSION='0.14.0'
 ROOT=Path(__file__).resolve().parent
 
 
@@ -154,6 +154,8 @@ def build(topic,data,out,mode='auto',height=1080,preview=False,voice=None,*,memo
             if data['dubbing'].get('emotion'):
                 import emotion
                 recording['performance']=emotion.export(folder,info,preview)
+                if cloud and cloud.get('listener'):
+                    recording['listening']=cloud['listener'].publish(folder,info,preview)
             if not preview:result['dubbing']=recording
         memory.trace(data,info)
         if not preview:
@@ -211,6 +213,10 @@ def arguments(argv):
     lib.add_argument('--no-library',action='store_true',help='本次不读取也不更新组件库，需自含图形')
     p.add_argument('--vision',action='store_true',help='启用已安装的本机中文图文模型，按配音选片段，需 --media')
     p.add_argument('--install-vision',action='store_true',help='单独下载并核验中文图文模型，约 191 MB')
+    p.add_argument('--install-mood',action='store_true',help='单独安装本机语音情绪分类模型')
+    p.add_argument('--listen',action='store_true',help='审听、局部修复与复检，含情绪导演')
+    p.add_argument('--mood',action='store_true',help='启用已安装的语音情绪模型，含 --listen')
+    p.add_argument('--retakes',type=int,default=0,metavar='上限',help='只给有问题的镜头另配一版，默认 0，最高 4，豆包须先核价授权')
     p.add_argument('--emotion',action='store_true',help='启用情绪导演和逐镜复听，使用 --mode doubao 或 --mode local')
     batch=p.add_mutually_exclusive_group()
     batch.add_argument('--fresh-batch',metavar='编号',help='每镜都重新调用豆包，须用新批次编号，隐含 --emotion')
@@ -244,6 +250,12 @@ def arguments(argv):
     p.add_argument('-o','--output',type=Path,help='新建的单期文件夹，默认 episodes 下按时间命名')
     p.add_argument('--feedback',nargs='+',type=Path,metavar='路径',help='传入一个工程目录和一份或多份试看片反馈 JSON，单独运行')
     args=p.parse_args(argv)
+    if args.install_mood:
+        if len(argv)!=1:p.error('请单独执行 --install-mood')
+        return args
+    if not 0<=args.retakes<=4:p.error('每期重配上限为 0 至 4')
+    if args.retakes or args.mood:args.listen=True
+    if args.listen:args.emotion=True
     if args.install_vision:
         if len(argv)!=1:p.error('请单独执行 --install-vision')
         return args
@@ -309,6 +321,14 @@ def main(argv=None):
 
 
 def _run(args,secret):
+    if args.install_mood:
+        import mood_model
+        try:
+            mood_model.install()
+            return 0
+        except (ValueError,RuntimeError,OSError,KeyboardInterrupt) as exc:
+            print('情绪模型安装未完成。',exc,file=sys.stderr)
+            return 1
     if args.install_vision:
         import vision_model
         return vision_model.main(['--install'])
@@ -378,6 +398,10 @@ def _run(args,secret):
         if args.channel is not None or args.check:
             data=branding.resolve(data,args.channel)
         print(editorial.summary(editorial.check(data, required=not args.legacy)),flush=True)
+        listener=None
+        if args.listen:
+            from listening import Listener
+            listener=Listener(args.retakes,args.mood)
         if args.check:
             data,decisions=pacing.prepare(data)
             if decisions:
@@ -399,7 +423,7 @@ def _run(args,secret):
             if cloud:
                 if dub and dub.get('emotion'):
                     import doubao_directed
-                    doubao_directed.quote(data['scenes'],dub,cloud['doubao_voice'],args.fresh_batch,args.resume_batch)
+                    doubao_directed.quote(data['scenes'],dub,cloud['doubao_voice'],args.fresh_batch,args.resume_batch,args.retakes)
                 else:
                     import doubao
                     doubao.quote(data['scenes'],cloud['doubao_voice'])
@@ -429,6 +453,8 @@ def _run(args,secret):
             policy=args.review or data.get('auto_review','auto')
             if policy not in ('auto','report','off'):raise ValueError('auto_review 只能填 auto、report、off')
             if args.review:data=dict(data,auto_review=policy)
+            if listener:
+                cloud=dict(cloud or {},listener=listener)
             path=build(args.topic,data,out,args.mode,args.height,args.preview,args.voice,memory=memory,review_mode=policy,cloud=cloud,media_root=args.media,own=args.own_media,hybrid=args.mix,vision=args.vision)
         except Exception:
             if not args.plan or str(args.plan)=='-':

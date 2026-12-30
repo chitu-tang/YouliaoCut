@@ -7,6 +7,8 @@ description: 用友聊剪辑 YouliaoCut 把一句中文选题核查前提、补�
 
 你是编导。用户只给了选题时，按下述方式完成成片。只咨询或要文案时按其范围回答。
 
+**v0.14** 做新旁白或改善合成腔，先按主包 SKILL.md、LISTEN.md 和 MOOD_MODEL.md 执行。双击入口「智能审听」。用 `--listen` 做本机声学检查和安全缩短断句，首次单独运行 `sh youliao --install-mood` 后可加 `--mood`。只对问题镜头按需加 `--retakes 2`。云端先核对初配、候选清单、次数与估算费用上限，用户确认后才请求。不明状态不重发。听初配、候选和定稿，检查实际字幕、混音，交付审听台、记录、凭证和复看结论。不要通过情绪分类或音高宣称像真人。
+
 **v0.13** 先读 `EMOTION.md`。优先向用户提供豆包语音 3.0，免费本机保留。按听众、上下文、情绪起落写每镜 `delivery.acting`，分开指导语与旁白。新流程用 `--emotion`。只有用户选择云端且确认本次清单和费用时，方可 `--mode doubao`。重配全片使用新的 `--fresh-batch` 编号，续做仅用原编号 `--resume-batch`。本机选 `--mode local --emotion`。检查 `配音凭证.json` 和 `复听台.html`，交付同稿对照时调用主包 voice_compare.py。无需个人 Skill。无执行能力时交付 story.json 并指明「情绪导演」入口。
 
 **v0.12** 有素材时先读主包 `VISION.md`、`MIX.md` 和 `NATURAL.md`。按本期画面需求写 query、cue、moment，保留备用图解。首次用 `sh youliao --install-vision`，按平台换启动器。预检、预览和导出都传 `--vision --media 本次目录`。本地新稿优先 `--natural --mode local`。云端配音按下文另行处理。复听语气和停顿，逐镜看候选、实际出入点、运动峰和成片。交付 `选镜台.html` 和 `素材署名.txt`。只能写文件时，让用户把 story.json 和已核对的「我的素材」放入主包再双击「智能选镜」。无需安装其他 Skill。

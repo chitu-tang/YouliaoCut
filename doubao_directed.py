@@ -70,7 +70,7 @@ def _load(folder,index,digest):
     return d
 
 
-def quote(scenes,config,choice='wenrou',fresh=None,resume=None):
+def quote(scenes,config,choice='wenrou',fresh=None,resume=None,retakes=0):
     """Read-only. No API call, cache creation, credential or synthetic fallback."""
     if fresh is not None and resume is not None:
         raise ValueError('重新配音与断点续做只能选一项')
@@ -117,13 +117,18 @@ def quote(scenes,config,choice='wenrou',fresh=None,resume=None):
     extras=sum(units(lines[i-1][1]['instruction']) for i in due)
     print(f'共 {len(lines)} 镜，复用 {len(lines)-len(due)} 镜。待发 {len(due)} 次，旁白约 {n} 个计费字符。')
     token=None
-    if due:
+    if due and not retakes:
         print(f'按每万字符 1.5 元估算，旁白约 {price(n)} 元。若表演指令也按同价计入，合计约 {price(n+extras)} 元。实际以火山引擎账单为准。')
         print('仅向 voice.cn-beijing.volces.com 提交上述旁白、表演指令、音色、语速、会话编号、合成参数及鉴权信息。')
         token=_hash(['voice.cn-beijing.volces.com',batch,fingerprint,list(due),'1.5',n,extras])[:24]
         print('本次清单确认码',token,flush=True)
-    return dict(batch=batch,folder=folder,meta=meta,fingerprint=fingerprint,lines=lines,
-                due=due,token=token,voice=voice,name=name)
+    plan=dict(batch=batch,folder=folder,meta=meta,fingerprint=fingerprint,lines=lines,
+              due=due,token=token,voice=voice,name=name)
+    if retakes:
+        import retake
+        plan['alternates']=retake.quote(plan,retakes)
+        plan['token']=plan['alternates']['token']
+    return plan
 
 
 def _request(folder,i,plan,key):
@@ -155,12 +160,12 @@ def _request(folder,i,plan,key):
     return entry
 
 
-def prepare(scenes,out,fps,config,choice='wenrou',approval=None,credential=None,fresh=None,resume=None):
+def prepare(scenes,out,fps,config,choice='wenrou',approval=None,credential=None,fresh=None,resume=None,listener=None):
     import dubbing
     import doubao_timing
-    plan=quote(scenes,config,choice,fresh,resume)
+    plan=quote(scenes,config,choice,fresh,resume,listener.limit if listener else 0)
     key=None
-    if plan['due']:
+    if plan['token'] is not None:
         if approval is not None:
             if approval!=plan['token']:raise ValueError('清单确认码不匹配，未发送，请重新核价。')
         elif not sys.stdin.isatty():
@@ -188,6 +193,7 @@ def prepare(scenes,out,fps,config,choice='wenrou',approval=None,credential=None,
             entry=_load(folder,i,_hash([plan['batch'],plan['fingerprint'],i]))
             if entry is None:raise ValueError('已核对的音频记录发生变化，停止以免重复计费。')
             source='batch' if resume else 'cache'
+        if listener:return listener.decode(item,plan,entry,source)
         take,delivery=doubao_timing.perform(base64.b64decode(entry['mp3'],validate=True),
                                            entry['alignment'],item,plan['name'],plan['voice'])
         delivery.update(style='情绪导演',reason=direction['instruction'],
@@ -197,6 +203,9 @@ def prepare(scenes,out,fps,config,choice='wenrou',approval=None,credential=None,
         return take,delivery
     sequence=iter(range(1,len(scenes)+1))
     try:
+        if listener:
+            primary=[perform(item) for item in config['items']]
+            return listener.finish(scenes,out,fps,config,primary,plan.get('alternates'),key)
         return dubbing.prepare(scenes,out,fps,config,performer=perform)
     finally:
         key=None

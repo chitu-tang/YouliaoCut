@@ -435,15 +435,15 @@ def prepare(scenes,out,fps,config,*,performer=None):
                 try:take,delivery=perform(engine,config,item) if performer is None else performer(item)
                 except (ValueError,RuntimeError) as exc:raise ValueError(f'第 {i} 镜配音未完成。{exc}') from exc
                 if 'direction' in item:
-                    delivery['direction']=item['direction']
-                    if performer is None:
+                    delivery.setdefault('direction',item['direction'])
+                    if performer is None and 'take' not in delivery:
                         import hashlib
                         delivery['take']=dict(source='local',model=delivery.get('engine','Kokoro'),
                                               audio_sha256=hashlib.sha256(take.tobytes()).hexdigest())
                 end=frame*(RATE//fps)+len(take)
                 pause=s.get('pause',.65 if i==len(scenes) else .18)
                 last=math.ceil((end+round(pause*RATE))/(RATE//fps))
-                timeline.append(dict(start_frame=frame,end_frame=last,speech_end=end/RATE,mode='local' if performer is None else 'doubao',delivery=delivery))
+                timeline.append(dict(start_frame=frame,end_frame=last,speech_end=end/RATE,mode='local' if performer is None or delivery.get('take',{}).get('source')=='local' else 'doubao',delivery=delivery))
                 out_wav.writeframesraw(take.tobytes())
                 out_wav.writeframesraw(bytes((last*(RATE//fps)-end)*2))
                 frame=last

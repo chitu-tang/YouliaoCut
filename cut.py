@@ -170,7 +170,7 @@ def preview_sheet(samples,out):
         page.save(out/name,quality=90,subsampling=0)
 
 def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,version='',revisit=None,paced=False,
-        doubao_voice='wenrou',doubao_approval=None,credential=None,selection=None,fresh_batch=None,resume_batch=None):
+        doubao_voice='wenrou',doubao_approval=None,credential=None,selection=None,fresh_batch=None,resume_batch=None,listener=None):
     path=Path(path).resolve()
     if not path.is_file():raise ValueError('找不到输入文件。要把一句选题做成片，请用 youliao 入口，详见 README.md。')
     base=path.parent
@@ -206,14 +206,17 @@ def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,
             if dub.get('emotion'):
                 import doubao_directed
                 timeline,wav=doubao_directed.prepare(scenes,out,fps,dub,doubao_voice,doubao_approval,
-                                                     credential,fresh_batch,resume_batch)
+                                                     credential,fresh_batch,resume_batch,listener=listener)
             else:
                 import doubao
                 timeline,wav=doubao.prepare(scenes,out,fps,dub,doubao_voice,doubao_approval,credential)
         elif dub:
             if mode not in ('local','auto') or voice:
                 raise ValueError('智能配音只用于本机普通话，请勿同时指定其它声音')
-            timeline,wav=dubbing.prepare(scenes,out,fps,dub)
+            if listener:
+                timeline,wav=listener.local(scenes,out,fps,dub)
+            else:
+                timeline,wav=dubbing.prepare(scenes,out,fps,dub)
         else:
             timeline,wav=prepare(scenes,base,out,fps,mode,voice,data.get('track'))
         if paced:
