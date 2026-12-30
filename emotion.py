@@ -86,6 +86,10 @@ def export(folder,info,preview):
     if voice.get('story_direction'):
         proof['new_api']=len({r['request_id'] for r in shots if r['source']=='api'})
         proof.update(mode='story',story_direction=voice['story_direction'])
+        if info['scenes'][0]['timing'].get('polished'):
+            pauses=json.loads((folder/'停连记录.json').read_bytes())
+            proof.update(polished=True,sample_clock='edited',original_pcm_sha256=pauses['original_pcm_sha256'],
+                         removed_samples=pauses['removed_samples'],cuts=pauses['cuts'])
         print(f"整篇连读    新请求 {proof['new_api']} 次    1 条原声覆盖 {len(shots)} 镜    来源 {shots[0]['source']}")
     else:
         print(f"逐镜声源    API 新请求 {counts['api']}    同批续做 {counts['batch']}    缓存 {counts['cache']}    本机 {counts['local']}")

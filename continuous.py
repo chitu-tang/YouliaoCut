@@ -1,4 +1,4 @@
-"""One master take. The picture timeline partitions it, never the reverse."""
+"""One take, optional verified pause edits, then place the pictures."""
 from __future__ import annotations
 
 import base64
@@ -52,7 +52,7 @@ def _save(path,obj):
     path.write_text(json.dumps(obj,ensure_ascii=False,allow_nan=False,indent=2)+'\n',encoding='utf-8')
 
 
-def prepare(scenes,out,fps,config,choice,approval,credential,fresh,resume,listener):
+def prepare(scenes,out,fps,config,choice,approval,credential,fresh,resume,listener,*,polish=False):
     import doubao_timing
     from listening import Take
     import story_api
@@ -63,7 +63,12 @@ def prepare(scenes,out,fps,config,choice,approval,credential,fresh,resume,listen
     plan = story_api.quote(scenes,config,choice,fresh,resume)
     entry,take = story_api.obtain(plan,approval,credential)
     pcm = doubao_timing._decode(base64.b64decode(entry['mp3'],validate=True))
-    rows = story_clock.map_story(pcm,entry['alignment'],config['items'],fps)
+    if polish:
+        import pause_master
+        pcm,rows,edits = pause_master.prepare(
+            out.parent,pcm,entry['alignment'],config,scenes,fps,take,plan['direction'])
+    else:
+        rows = story_clock.map_story(pcm,entry['alignment'],config['items'],fps)
     size = RATE//fps
     end = rows[-1]['last']*size
     pad = end-len(pcm)
@@ -87,9 +92,15 @@ def prepare(scenes,out,fps,config,choice,approval,credential,fresh,resume,listen
                       alignment=row['alignment'],warnings=row['warnings'],direction=goal,
                       story_direction=direction,reason='整篇录音，镜内复听目标为「'+goal['instruction']+'」',
                       take=dict(take,mode='story',start_sample=a,end_sample=b))
+        if polish:
+            detail['take'].update(polished=True,sample_clock='edited')
+            detail['style']='整篇连读 · 智能停连'
         parts.append(Take(sample,detail,row['words']))
         timeline.append(dict(start_frame=first,end_frame=last,speech_end=b/RATE,mode='doubao',
-                             delivery=detail,continuous=True,pace_reason='整篇原声 · '+row['method']))
+                             delivery=detail,continuous=True,
+                             pace_reason=('停连精修 · ' if polish else '整篇原声 · ')+row['method']))
+        if polish:
+            timeline[-1]['polished']=True
         shots.append(dict({k:v for k,v in row.items() if k!='words'},shot=i,
                           start_sample=a,end_sample=b,pcm_sha256=_hash(sample.tobytes())))
         print(f"镜头 {i:02}  {first/fps:.3f}–{last/fps:.3f} 秒    {row['method']}    {scene['text']}")
@@ -104,6 +115,9 @@ def prepare(scenes,out,fps,config,choice,approval,credential,fresh,resume,listen
                   new_api=int(take['source']=='api'),text_sha256=_hash(plan['text'].encode()),
                   pcm_sha256=_hash(raw),pcm_samples=len(pcm),rate=RATE,padding_samples=pad,
                   fps=fps,shots=shots)
+    if polish:
+        record.update(polished=True,sample_clock='edited',original_pcm_sha256=edits['original_pcm_sha256'],
+                      original_samples=edits['original_samples'],removed_samples=edits['removed_samples'])
     _save(out.parent/'连读记录.json',record)
     return timeline,wav
 
@@ -135,8 +149,14 @@ def publish(folder,info,preview):
     summary = dict(new_api=r['new_api'],source=r['source'],original_pcm_verified=True,
                    alignments=dict(Counter(x['alignment'] for x in r['shots'])),
                    padding_samples=r['padding_samples'])
+    if r.get('polished'):
+        import pause_master
+        summary.update(pause_master.publish(folder,info,preview,r,raw))
     r.update(summary)
     _save(path,r)
     story_desk.write(folder,info,preview)
-    print('整篇原声逐采样核验通过。请打开「连读台.html」连听换镜前后。')
+    if r.get('polished'):
+        print('整篇原声和停连精修结果逐采样核验通过。请打开「停连台.html」对听。')
+    else:
+        print('整篇原声逐采样核验通过。请打开「连读台.html」连听换镜前后。')
     return summary

@@ -261,6 +261,8 @@ class Listener:
             decision='无需改动' if not row['findings'] else '保留原读法，建议结合上下句复听'
             if continuous:
                 decision='整篇连读保留原声，建议连听上下句' if row['findings'] else '沿用整篇原声'
+            if continuous and first.detail['take'].get('polished'):
+                decision='此处对照为停连处理后的分镜，未再逐镜改音。原声与精修请到停连台对听。'
             if deleted:
                 row['result']='fixed'
                 decision='缩短句中多余空白，未剪动有声字'
@@ -345,6 +347,9 @@ class Listener:
                    **{k:sum(x['result']==k for x in self.rows) for k in ('kept','fixed','accepted','reverted')})
         if info['scenes'][0]['timing'].get('continuous'):
             stats.update(continuous=True,new_api=int(self.rows[0]['source']=='api'))
+        if info['scenes'][0]['timing'].get('polished'):
+            stats['polished']=True
+            print('下列审听针对停连处理后的旁白。整篇删减统计见停连记录。')
         print(f"智能审听    提示 {stats['flagged']} 镜    缩短空白 {stats['fixed']} 镜    重配 {stats['retakes']} 镜    采用重配 {stats['accepted']} 镜")
         engine=info['scenes'][0]['timing']['delivery']['engine']
         listening_desk.write(folder,dict(title=info['title'],engine=engine,preview=preview,

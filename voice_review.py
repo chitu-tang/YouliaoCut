@@ -96,7 +96,40 @@ def _measure(row, pcm, rate):
         _flag(row,'edge','切点仍有较强信号，请听尾字有没有被截断。')
 
 
-def _compare(rows):
+def _word_gaps(folder, info, rows):
+    """Use only adjacent word times on this polished timeline, never the raw take."""
+    if not rows or not all(s['timing'].get('continuous') is True and
+                           s['timing'].get('polished') is True for s in info['scenes']):
+        return None
+    path = folder/'停连记录.json'
+    if path.is_symlink() or not path.is_file():
+        return None
+    try:
+        report = json.loads(path.read_bytes())
+    except (OSError, ValueError):
+        return None
+    if not isinstance(report, dict) or not isinstance(report.get('pauses'), list):
+        return None
+    gaps = {}
+    frame = 1/info['fps']
+    for p in report['pauses']:
+        if not isinstance(p, dict):
+            continue
+        i, j = p.get('shot'), p.get('next_shot')
+        if type(i) is not int or type(j) is not int or j!=i+1 or not 1<=i<len(rows):
+            continue
+        a,b,ms = p.get('edited_start'),p.get('edited_end'),p.get('after_ms')
+        if (type(ms) is not int or ms<0 or type(a) not in (float,int) or type(b) not in (float,int)
+                or not rows[i-1]['start']<=a<=b<=rows[i]['end']
+                or abs((b-a)*1000-ms)>2):
+            continue
+        # The cut can be rounded to an adjacent frame in closely joined speech.
+        if a-frame<=rows[i-1]['end']<=b+frame:
+            gaps[i] = (a,b,ms) if i not in gaps else None
+    return gaps
+
+
+def _compare(rows, word_gaps=None):
     voiced = [r['rms_dbfs'] for r in rows if 'rms_dbfs' in r]
     baseline = float(np.median(voiced)) if len(voiced)>=3 else None
     for i,r in enumerate(rows):
@@ -106,6 +139,12 @@ def _compare(rows):
             _flag(r,'level','有效电平与全片中位数相差至少 5 dB。检查轻声或强调是否合意。')
         if i+1<len(rows) and 'onset' in rows[i+1]:
             gap = round(1000*(rows[i+1]['onset']-r['offset']))
+            if word_gaps is not None:
+                r.update(level_gap_ms=gap, gap_source='level')
+                words = word_gaps.get(r['shot'])
+                if words:
+                    r['gap_start'],r['gap_end'],gap = words
+                    r['gap_source'] = 'word'
             r['gap_ms']=gap
             if gap<80:
                 _flag(r,'tight','到下一镜留白不足 80 毫秒。连听两句，检查换气。')
@@ -152,7 +191,8 @@ def write(folder, info, preview):
                        alignment=shot.get('alignment'), flags=[], pauses=[], pitch={})
             _measure(row,pcm,rate)
             rows.append(row)
-    _compare(rows)
+    word_gaps = _word_gaps(folder,info,rows)
+    _compare(rows,word_gaps)
     summary = dict(shots=len(rows), flagged_shots=sum(bool(r['flags']) for r in rows),
                    findings=sum(len(r['flags']) for r in rows), pauses=sum(len(r['pauses']) for r in rows))
     report = dict(title=voice['title'],engine=voice['engine'],speaker=voice['speaker'],
@@ -162,7 +202,8 @@ def write(folder, info, preview):
     raw = json.dumps(report,ensure_ascii=False,allow_nan=False,indent=2)
     (folder/'voice-review.json').write_text(raw+'\n',encoding='utf-8')
     template = Path(__file__).with_suffix('.html').read_text(encoding='utf-8')
-    page = template.replace('__DATA__',raw.replace('<',r'\u003c'))
+    nav = '<a href="停连台.html">停连台</a>' if word_gaps is not None else ''
+    page = template.replace('__POLISH__',nav).replace('__DATA__',raw.replace('<',r'\u003c'))
     (folder/'复听台.html').write_text(page,encoding='utf-8')
     print(f"复听台    实测镜内停顿 {summary['pauses']} 处    建议复听 {summary['flagged_shots']} 镜")
     return summary

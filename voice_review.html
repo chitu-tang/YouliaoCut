@@ -71,7 +71,7 @@ footer{color:var(--muted)}
 @media(max-width:830px){main{display:block}aside{margin-top:24px}#list{max-height:unset}#card{aspect-ratio:auto}#quote{max-height:none}}
 @media(max-width:500px){figcaption{padding:12px}.metrics{grid-template-columns:repeat(2,1fr)}header{padding:13px 0}.flex{gap:6px}button{padding:6px 10px}}
 </style>
-<header><b>YouliaoCut　 /　复听台</b><div class="flex"><a href="配音台.html">配音台</a><a href="配音凭证.json" id="receipt" hidden>配音凭证</a><a href="voice-review.json">测量记录</a></div></header>
+<header><b>YouliaoCut　 /　复听台</b><div class="flex">__POLISH__<a href="配音台.html">配音台</a><a href="配音凭证.json" id="receipt" hidden>配音凭证</a><a href="voice-review.json">测量记录</a></div></header>
 <div class="summary between"><div><h1 id="title"></h1><p id="meta"></p></div><strong id="counts"></strong></div>
 <main>
 <section>
@@ -91,6 +91,7 @@ footer{color:var(--muted)}
 </figure>
 <div id="instructions"><h2 id="emotion"></h2><p id="prompt"></p><span id="source" class="small"></span></div>
 <div class="metrics" id="metrics"></div>
+<p id="gap" class="small" hidden></p>
 <div id="pauses" class="flex" aria-label="复听停顿"></div>
 <div id="findings"></div>
 </section>
@@ -99,7 +100,8 @@ footer{color:var(--muted)}
 </aside>
 </main>
 <details><summary>这些数值能说明什么？</summary>
-<p>各项实测都取自导出的单声道干声，用 10 毫秒窗口分析。绿色区间包括第一声到最后一声，黄色标出其中至少 140 毫秒的低电平段。两镜之间的留白另计，末镜显示到片尾的时间。停顿数包括实际合成的停顿，会和配音台的计划停顿数不同。</p>
+<p>干声电平按 10 毫秒一格测量。绿色区间包括第一声到最后一声，黄色标出其中至少 140 毫秒的低电平段。上方只统计这些镜内低电平段。换镜间隔另列，末镜显示到片尾的时间。</p>
+<p>整篇精修时，换镜间隔优先从上一镜末字结束量到下一镜首字起声，包含换气。缺少可信字词时间时，按换镜前后最近的声音估算。轻微呼吸也可能被计作声音，让间隔看起来偏短。</p>
 <p>平均语速用口播字词数除以首尾发声间隔，连续英文字母与数字按一个词计。有效电平为较响窗口的均方根，单位为 dBFS。镜内音高跨度取可测周期信号基频的第 10 至 90 百分位，按半音换算。短句、气声、噪声或倍频会影响估计，证据不足显示横线。</p>
 <p>导演意图来自分镜计划。测量无法验证发音、人物情绪或真人感。可以先听一句干声，再听同一镜配上画面和拟音的效果。调整分镜和旁白前先保存原版。复听不会联网、重发合成请求或修改录音。</p>
 </details>
@@ -124,7 +126,7 @@ get('twice').hidden=!second;
 put(get('twice'),'干声再听'+labels[second]);
 put(get('title'),report.title);
 put(get('meta'),[report.preview?'预览':'交付版',report.engine,report.speaker].join('　·　'));
-put(get('counts'),rows.length+' 镜　实测 '+report.summary.pauses+' 处停顿　建议复听 '+report.summary.flagged_shots+' 镜');
+put(get('counts'),rows.length+' 镜　镜内低电平 '+report.summary.pauses+' 处　建议复听 '+report.summary.flagged_shots+' 镜');
 function stop(){
   epoch++;cancelAnimationFrame(timer);
   for(const k of Object.keys(labels))get(k).pause();
@@ -185,10 +187,15 @@ function draw(i){
   }
   make(strip,'b').id='needle';clock(r.start);
   get('metrics').replaceChildren();
-  const last=i===rows.length-1;
-  for(const [val,name] of [[r.units_per_second,'字词 / 秒'],[r.rms_dbfs,'有效电平 dBFS'],[r.pitch.span_st,'音高跨度 / 半音'],[last?r.tail_ms:r.gap_ms,last?'片尾留白 ms':'至下一声 ms']]){
+  const last=i===rows.length-1, wordGap=r.gap_source==='word';
+  const gapLabel=last?'片尾留白 ms':wordGap?'跨镜字词间隔 ms':'至下一声 ms';
+  for(const [val,name] of [[r.units_per_second,'字词 / 秒'],[r.rms_dbfs,'有效电平 dBFS'],[r.pitch.span_st,'音高跨度 / 半音'],[last?r.tail_ms:r.gap_ms,gapLabel]]){
     const card=make(get('metrics'),'div');make(card,'b',val??'—');make(card,'span',name);
   }
+  get('gap').hidden=!r.gap_source;
+  if(r.gap_source)put(get('gap'),wordGap?
+    '换镜间隔按精修后的字词时间计算，含换气。仅按电平测得 '+r.level_gap_ms+' 毫秒，供参考。':
+    '此处没有可靠的字词间隔，采用干声电平估算。');
   const findings=get('findings');findings.replaceChildren();findings.classList.toggle('alert',!!r.flags.length);
   for(const f of r.flags)make(findings,'p',f.message);
   if(!r.flags.length)make(findings,'p',/[？?]/.test(r.text)?'听听问句是不是在等对方回答。':'听听这句话的重音和句尾是否适合画面。');
@@ -206,8 +213,8 @@ get('play').onclick=replay;get('stop').onclick=stop;
 get('twice').onclick=()=>{const r=rows[selected];play('dry',r.start,r.end,()=>play(second,r.start,r.end))};
 get('join').onclick=()=>{
   const j=Math.min(rows.length-2,selected);
-  play(mode,Math.max(rows[j].start,(rows[j].offset||rows[j].end)-1.15),
-            Math.min(rows[j+1].end,(rows[j+1].onset||rows[j+1].start)+1.15));
+  play(mode,Math.max(rows[j].start,(rows[j].gap_start??rows[j].offset??rows[j].end)-1.15),
+            Math.min(rows[j+1].end,(rows[j].gap_end??rows[j+1].onset??rows[j+1].start)+1.15));
 };
 get('filter').onclick=()=>{
   only=!only;get('filter').setAttribute('aria-pressed',only);

@@ -50,7 +50,7 @@ def write(folder, info, preview):
     if not scenes or len(story['shots']) != len(scenes) or len(review['shots']) != len(scenes):
         raise ValueError('连读记录、复听记录和画面镜数不一致')
     rows = []
-    keys = ('shot', 'text', 'emotion', 'delivery', 'onset', 'offset', 'gap_ms', 'units_per_second')
+    keys = ('shot', 'text', 'emotion', 'delivery', 'onset', 'offset', 'gap_ms', 'gap_source', 'level_gap_ms', 'gap_start', 'gap_end', 'units_per_second')
     for i, (shot, row, scene) in enumerate(zip(story['shots'], review['shots'], scenes)):
         tm = scene['timing']
         first, last = tm['start_frame'], tm['end_frame']
@@ -73,13 +73,14 @@ def write(folder, info, preview):
                     alignment=shot['alignment'], notes=list(dict.fromkeys(notes)))
         rows.append(item)
 
+    polished = bool(story.get('polished'))
     seconds = rows[-1]['end']
     data = dict(title=info['title'], engine=review['engine'], speaker=story['speaker'],
-                source=story['source'], preview=bool(preview), seconds=seconds,
+                source=story['source'], polished=polished, preview=bool(preview), seconds=seconds,
                 instruction=story['direction']['instruction'], speed=story['direction']['speed'],
                 film=not preview and bool(_local(folder, 'build/film.mp4')),
                 regular=_regular(rows), peaks=_waveform(folder, seconds), shots=rows)
-    links = ('审听台.html', '复听台.html', '配音凭证.json', '连读记录.json')
+    links = ('停连台.html', '审听台.html', '复听台.html', '配音凭证.json', '连读记录.json')
     nav = ''.join(f'<a href="{s}">{Path(s).stem}</a>' for s in links if _local(folder, s))
     template = Path(__file__).with_suffix('.html').read_text(encoding='utf-8')
     page = template.replace('__NAV__', nav).replace('__DATA__', _inline(data))

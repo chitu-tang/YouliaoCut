@@ -1,5 +1,7 @@
 # 用命令行制作和修改视频
 
+**v0.16 智能停连**　见 [POLISH.md](POLISH.md)。用 `--mode doubao --continuous --polish` 在一条完整录音上优化停顿。--polish 隐含 --continuous，保留原声，另存停连记录和停连台。只需整篇原声时去掉 --polish。
+
 **v0.15 整篇连读**　先读 [CONTINUOUS.md](CONTINUOUS.md)。使用 `--mode doubao --continuous`，可加 `--mood`。一次合成，原声连续，按字时和气口剪画面。全新录音使用 `--fresh-batch` 加新编号，先预检。不能同时指定正数重配次数。
 
 **v0.14 智能审听**　双击「智能审听」，或见 [LISTEN.md](LISTEN.md)。`--listen` 开启本机声学检查和保守静音修复，`--install-mood` 单独安装可选模型，`--mood` 开启本机情绪分类。重配次数上限用 `--retakes 2`，可选 0 到 4，命令行默认 0。明确选择豆包后核对最大请求数和费用。审听与重配都隐含 `--emotion`。

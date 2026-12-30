@@ -171,7 +171,7 @@ def preview_sheet(samples,out):
 
 def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,version='',revisit=None,paced=False,
         doubao_voice='wenrou',doubao_approval=None,credential=None,selection=None,fresh_batch=None,resume_batch=None,listener=None,
-        continuous=False):
+        continuous=False,polish=False):
     path=Path(path).resolve()
     if not path.is_file():raise ValueError('找不到输入文件。要把一句选题做成片，请用 youliao 入口，详见 README.md。')
     base=path.parent
@@ -207,7 +207,7 @@ def run(path,out,*,mode='auto',height=1080,preview=False,voice=None,custom=None,
             if continuous:
                 from continuous import prepare as tell
                 timeline,wav=tell(scenes,out,fps,dub,doubao_voice,doubao_approval,
-                                  credential,fresh_batch,resume_batch,listener)
+                                  credential,fresh_batch,resume_batch,listener,polish=polish)
             elif dub.get('emotion'):
                 import doubao_directed
                 timeline,wav=doubao_directed.prepare(scenes,out,fps,dub,doubao_voice,doubao_approval,

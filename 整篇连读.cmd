@@ -18,7 +18,7 @@ goto menu
 set "media=我的素材"
 echo 已找到「我的素材」，只选有合格授权说明的文件。
 :menu
-echo 豆包整篇只请求一次。保留原声，用声音决定换镜。模型约 119 MB，许可见 MOOD_MODEL.md。首次联网安装。请选择本期的旁白。
+echo 豆包整篇最多请求一次。本机优化停顿，保留原声对听。模型约 119 MB，许可见 MOOD_MODEL.md。首次联网安装。请选择本期的旁白。
 echo 1  豆包语音 3.0 · 温柔淑女。需要火山引擎 API Key，可能付费。
 echo    云端新请求会先列出待发旁白、表演指令和估算费用，输入 YES 后才提交。
 echo 2  免费本机普通话，沿用逐镜模式。无需账号或密钥，配音时旁白留在电脑上。
@@ -34,7 +34,7 @@ exit /b 0
 :cloud
 endlocal
 set "mode=doubao"
-set "options=--continuous"
+set "options=--continuous --polish"
 goto run
 :offline
 endlocal
@@ -52,7 +52,7 @@ goto result
 call youliao.cmd --quick --plan "%plan%" --no-library --mood %options% --mode "%mode%"
 :result
 if errorlevel 1 goto fail
-echo 打开 videos 里的新 MP4。进入同名文件夹，豆包请打开「连读台.html」，本机请打开「审听台.html」。
+echo 打开 videos 里的新 MP4。进入同名文件夹，豆包请打开「停连台.html」，本机请打开「审听台.html」。
 popd
 pause
 exit /b 0

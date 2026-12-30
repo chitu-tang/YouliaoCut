@@ -34,7 +34,8 @@ class VoiceReviewTest(unittest.TestCase):
         self.build = self.folder/'build'
         self.build.mkdir()
 
-    def project(self, takes, *, text='旁白的语气怎样？', preview=False, rate=RATE):
+    def project(self, takes, *, text='旁白的语气怎样？', preview=False, rate=RATE,
+                continuous=False, polished=False):
         timer=0
         info=dict(fps=25,scenes=[])
         voice=dict(title='一滴雨', engine='豆包语音 3.0', speaker='试音', shots=[])
@@ -43,7 +44,8 @@ class VoiceReviewTest(unittest.TestCase):
             for i,take in enumerate(takes,1):
                 dest.writeframes(take.tobytes())
                 frame=timer+round(len(take)*25/RATE)
-                tm=dict(start_frame=timer,end_frame=frame,mode='doubao')
+                tm=dict(start_frame=timer,end_frame=frame,mode='doubao',
+                        continuous=continuous,polished=polished)
                 info['scenes'].append(dict(timing=tm))
                 timer=frame
                 voice['shots'].append(dict(
@@ -83,6 +85,44 @@ class VoiceReviewTest(unittest.TestCase):
         self.assertNotIn('narrow',codes(y))
         self.assertIn('tight',codes(x))
         self.assertIn('ending',codes(y))
+
+    def test_polished_gap_uses_final_word_clock_and_retains_breath_measurement(self):
+        # A soft breath near the picture cut shortens the measured RMS gap.
+        take=np.concatenate([tone(400),silence(1000),tone(80,amplitude=900),silence(40)])
+        gap=dict(shot=1,next_shot=2,start=.4,end=2.4,before_ms=2000,
+                 edited_start=.4,edited_end=1.52,after_ms=1120,breath=True)
+        path=self.folder/'停连记录.json'
+        path.write_text(json.dumps(dict(pauses=[gap])),encoding='utf-8')
+        takes=[take,tone(800)]
+        x,y=self.project(takes,continuous=True,polished=True)['shots']
+        self.assertEqual((x['gap_ms'],x['level_gap_ms'],x['gap_source']),(1120,40,'word'))
+        self.assertEqual((x['gap_start'],x['gap_end']),(.4,1.52))
+        self.assertIn('gap',codes(x))
+        self.assertNotIn('tight',codes(x))
+        self.assertNotIn('gap_ms',y)
+        self.assertIn('href="停连台.html"',(self.folder/'复听台.html').read_text(encoding='utf-8'))
+        for continuous,polished in [(True,False),(False,True),(False,False)]:
+            old=self.project(takes,continuous=continuous,polished=polished)['shots'][0]
+            self.assertEqual(old['gap_ms'],40)
+            self.assertNotIn('gap_source',old)
+            self.assertIn('tight',codes(old))
+            self.assertNotIn('href="停连台.html"',(self.folder/'复听台.html').read_text(encoding='utf-8'))
+
+    def test_unavailable_or_inconsistent_times_do_not_override_levels(self):
+        takes=[tone(800),tone(800)]
+        path=self.folder/'停连记录.json'
+        gap=dict(shot=1,next_shot=2,edited_start=.4,edited_end=.8,after_ms=400)
+        for pauses in [[],[dict(gap,next_shot=1)],[dict(gap,after_ms=None)],
+                       [dict(gap,edited_end=.6)],[dict(gap,edited_start=.1,edited_end=.5)],
+                       [gap,gap]]:
+            path.write_text(json.dumps(dict(pauses=pauses)),encoding='utf-8')
+            x=self.project(takes,continuous=True,polished=True)['shots'][0]
+            self.assertEqual((x['gap_ms'],x['gap_source']),(0,'level'))
+            self.assertIn('tight',codes(x))
+        path.write_text('{',encoding='utf-8')
+        x=self.project(takes,continuous=True,polished=True)['shots'][0]
+        self.assertNotIn('gap_source',x)
+        self.assertIn('tight',codes(x))
 
     def test_moving_pitch_and_repeated_endings(self):
         rising=np.concatenate([tone(800,160),tone(800,245),silence(200)])

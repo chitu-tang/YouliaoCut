@@ -116,7 +116,7 @@ summary{cursor:pointer;font-weight:600}
 </main>
 <details><summary>怎样听出一段话是否连贯？</summary>
 <p>先闭眼听完整旁白，再点镜号连听相邻句子。听听角色说话时是否在回应前一句，讲述者换气时有没有打断意思。点「看成片」从选中镜头开始核对画面和声音。</p>
-<p>波形取自整篇干声。白线表示分镜切点，浅绿短线标出选中镜头的字幕起读时间，金色区间表示前后两镜间声音较轻的部分，可能包含呼吸。每 10 毫秒测一次，极短的停顿和轻声可能测不准。连续三个气口都达到 140 毫秒且相差不超过 60 毫秒时，会提示复听。没有可靠读数时显示横线。</p>
+<p>波形取自整篇干声。白线表示分镜切点，浅绿短线标出选中镜头的字幕起读时间，金色区间表示镜间气口。标有“字时”的间隔按上句末字到下句首字计算，可能包含呼吸。其他读数按 10 毫秒音量估计，可能受轻声影响。连续三个气口都达到 140 毫秒且相差不超过 60 毫秒时，会提示复听。没有可靠读数时显示横线。</p>
 <p>分镜里的情绪为表演目标。模型分类和节奏数据只帮助找出值得复听的地方，无法判断是否像真人。字幕按钮上方显示最终换字时间和对应的起读时间。起读时间优先取自合成服务的字词时间，标明估算或词内插值时请复听。画面可能提前几帧切入。</p>
 </details>
 <footer class="between"><span>仅在本机播放，保留整个工程目录即可复听。</span><span>按 Esc 停止</span></footer>
@@ -138,10 +138,10 @@ function add(parent,tag,text){
 }
 put('title',data.title);
 put('byline',[data.preview?'预览':'交付版',data.engine,data.speaker,rows.length+' 镜',fmt(total)+' 秒'].join(' · '));
-put('origin',source[data.source]||'整篇录音');
+put('origin',(source[data.source]||'整篇录音')+(data.polished?' · 智能停连':''));
 put('direction',data.instruction);put('speed','全篇语速 '+data.speed+' 倍');
 const approx=rows.filter(r=>r.alignment!=='word').length;
-put('guide',approx?approx+' 镜涉及估算或词内插值，请核对字幕和切点。':'镜头依照字词时间安排，点击任一镜可听原声。');
+put('guide',approx?approx+' 镜涉及估算或词内插值，请核对字幕和切点。':'镜头依照字词时间安排，点击任一镜可听干声。');
 seek.max=total;
 el('movie').hidden=!data.film;
 if(data.film)film.src='build/film.mp4';
@@ -166,7 +166,7 @@ function waveform(){
   }
   rows.slice(0,-1).forEach(s=>{
     ctx.fillStyle='#ebfaf0';ctx.fillRect(x(s.end),0,scale,h*.9);
-    if(s.gap_ms>0){ctx.fillStyle='#ffd089';ctx.fillRect(x(s.offset),h*.93,Math.max(1,x(s.gap_ms/1000)),h*.07)}
+    if(s.gap_ms>0){ctx.fillStyle='#ffd089';ctx.fillRect(x(s.gap_start??s.offset),h*.93,Math.max(1,x(s.gap_ms/1000)),h*.07)}
   });
 }
 function clock(t){
@@ -260,11 +260,11 @@ rows.forEach((r,i)=>{
   b.onclick=()=>{select(i);one()};
   if(i===rows.length-1)return;
   const next=rows[i+1], gap=add(el('gaps'),'button');gaps.push(gap);
-  add(gap,'span',num(i+1)+' → '+num(i+2));add(gap,'b',r.gap_ms??'—');
+  add(gap,'span',num(i+1)+' → '+num(i+2));add(gap,'b',(r.gap_ms??'—')+(r.gap_source==='word'?' 字时':''));
   if(data.regular.includes(i))gap.classList.add('similar');
   gap.onclick=()=>{
     select(i);
-    play(dry,Math.max(r.start,(r.offset??r.end)-1.35),Math.min(next.end,(next.onset??next.start)+1.35),'听换镜');
+    play(dry,Math.max(r.start,(r.gap_start??r.offset??r.end)-1.35),Math.min(next.end,(r.gap_end??next.onset??next.start)+1.35),'听换镜');
   };
 });
 el('all').onclick=()=>play(dry,0,total,'整篇干声');

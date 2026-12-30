@@ -28,7 +28,7 @@ import plan
 import visual
 import mix
 
-VERSION='0.15.0'
+VERSION='0.16.0'
 ROOT=Path(__file__).resolve().parent
 
 
@@ -219,6 +219,7 @@ def arguments(argv):
     p.add_argument('--install-vision',action='store_true',help='单独下载并核验中文图文模型，约 191 MB')
     p.add_argument('--install-mood',action='store_true',help='单独安装本机语音情绪分类模型')
     p.add_argument('--listen',action='store_true',help='审听、局部修复与复检，含情绪导演')
+    p.add_argument('--polish',action='store_true',help='整篇连读后在本机精修停顿，保留原声供对听。需指定 --mode doubao')
     p.add_argument('--continuous',action='store_true',help='豆包一次讲完整篇，按实际声音剪画面。审听保留整条原声，不能逐镜重配')
     p.add_argument('--mood',action='store_true',help='启用已安装的语音情绪模型，含 --listen')
     p.add_argument('--retakes',type=int,default=0,metavar='上限',help='只给有问题的镜头另配一版，默认 0，最高 4，豆包须先核价授权')
@@ -259,6 +260,7 @@ def arguments(argv):
         if len(argv)!=1:p.error('请单独执行 --install-mood')
         return args
     if not 0<=args.retakes<=4:p.error('每期重配上限为 0 至 4')
+    if args.polish:args.continuous=True
     if args.continuous:
         if args.mode!='doubao':p.error('整篇连读需明确指定 --mode doubao')
         if args.retakes:p.error('整篇连读保留完整表演，不能逐镜重配，请去掉 --retakes')
@@ -397,6 +399,9 @@ def _run(args,secret):
         if directed and cloud:
             cloud.update(fresh_batch=args.fresh_batch,resume_batch=args.resume_batch)
             if args.continuous:cloud['continuous']=True
+            if args.polish:
+                cloud['polish']=True
+                print('智能停连已开启。整篇合成后在本机核对字时和波形，只剪安全的低电平片段。保留原声，不增加请求。')
         extra={'natural':True} if args.natural or (directed and args.mode in ('auto','local')) else {}
         data=dubbing.configure(data,dub_mode,args.speaker,args.style,**extra)
         if dubbing.enabled(data) and (args.mode=='say' or args.voice):
